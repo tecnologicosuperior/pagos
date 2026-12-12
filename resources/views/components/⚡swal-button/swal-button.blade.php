@@ -1,0 +1,1 @@
+<a class="btn btn-primary" wire:click="testSwal">Pruébame!</a>

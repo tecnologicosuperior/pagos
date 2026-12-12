@@ -1,0 +1,13 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "blank_line_between_import_groups": false,
+        "concat_space": { "spacing": "one" },
+        "increment_style": { "style": "post" },
+        "not_operator_with_space": false,
+        "not_operator_with_successor_space": false,
+        "use_arrow_functions": true,
+        "void_return": false,
+        "single_blank_line_at_eof": false
+    }
+}

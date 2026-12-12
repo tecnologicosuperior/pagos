@@ -1,0 +1,1278 @@
+@import 'bootstrap';
+
+/* ==========================================================================
+   APP STYLES
+   1. Theme tokens ........... palette, Bootstrap variable overrides, shared tokens
+   2. Base elements .......... scroll, scrollbar, links, icons
+   3. Helper utilities ....... pixel-based shorthands
+   4. Color variants ......... per-color definitions used by sections 5 and 6
+   5. Color utilities ........ text, bg, text-bg, border and link classes
+   6. Buttons ................ solid and outline variants
+   7. Bootstrap components ... rules Bootstrap hardcodes to its own palette
+   8. Animations ............. keyframes and .animate-* classes
+   9. Components ............. theme toggle, search, password, stars, quotes, version
+   10. Component variants .... Bootstrap color components extended to the custom colors
+
+   Breakpoints: 0-600 phone | 600-900 tablet portrait | 900-1200 tablet landscape
+   1200-1800 normal styles | 1800+ big desktop | 1em = 16px
+   Smaller device rules always go below the bigger device rules.
+   Fixing order: Base + Typography >> General Layout + Grid >> Page Layout + Component
+   ========================================================================== */
+
+/* ==========================================================================
+   1. THEME TOKENS
+   Institution colors (--color-primary/secondary/tertiary/black and their
+   --hover-* versions) come from the colors component as RGB triplets.
+   Bootstrap declares its variables on ":root, [data-bs-theme=light]" and
+   "[data-bs-theme=dark]", so the theme blocks reuse those selectors and the
+   dark one must stay after the light one.
+   ========================================================================== */
+
+/* 1.1 Theme-independent tokens */
+:root {
+  --bs-font-sans-serif: Arial, Helvetica, sans-serif;
+
+  --color-info: #3B96E7; /*#1D97FF*/
+  --color-success: #109E55;
+  --color-alert: #F2D800;
+  --color-warning: #DF832D;
+  --color-danger: #C93939;
+
+  --hover-info: #3187D2;
+  --hover-success: #0A8847;
+  --hover-alert: #E8C30B;
+  --hover-warning: #C56E1E;
+  --hover-danger: #B13232;
+
+  --rounded-radius: .75rem;
+  --focus-ring: 0 0 0 var(--bs-focus-ring-width, .25rem) var(--bs-focus-ring-color);
+
+  /* Text color that reads on each institution color (refined in 1.5) */
+  --contrast-primary: #fff;
+  --contrast-secondary: #fff;
+  --contrast-tertiary: #fff;
+}
+
+/* 1.2 Light theme */
+:root, [data-bs-theme="light"] {
+  --color-background: #F0F0F0;
+  --color-foreground: #FFFFFF;
+  --color-font: #444444;
+
+  --color-gray: #5E5E5E;
+  --color-light-gray: #DBDBDB;
+
+  /* Gray hovers darken about 15%, like the other palette colors */
+  --hover-gray: #505050;
+  --hover-light-gray: #BABABA;
+
+  /* Readable text for light-gray on light surfaces (outline buttons) and quote text */
+  --text-light-gray: #757575;
+  --quote-text-color: #7A7A7A;
+
+  /* Line color for the .border* helpers */
+  --border-line-color: rgba(0, 0, 0, .2);
+
+  /* Mixing rules for the derived tones in 1.4 */
+  --emphasis-base: #000;
+  --emphasis-amount: 40%;
+  --subtle-base: #fff;
+  --border-subtle-amount: 40%;
+
+  /* Bootstrap palette */
+  --bs-primary: rgba(var(--color-primary));
+  --bs-primary-rgb: var(--color-primary);
+  --bs-secondary: rgba(var(--color-secondary));
+  --bs-secondary-rgb: var(--color-secondary);
+  --bs-success: var(--color-success);
+  --bs-info: var(--color-info);
+  --bs-warning: var(--color-warning);
+  --bs-danger: var(--color-danger);
+
+  --bs-link-color: var(--bs-primary);
+  --bs-link-color-rgb: var(--color-primary);
+  --bs-link-hover-color: rgba(var(--hover-primary));
+  --bs-link-hover-color-rgb: var(--hover-primary);
+
+  --bs-focus-ring-color: rgba(var(--color-primary), .25);
+  --bs-form-valid-color: var(--color-success);
+  --bs-form-valid-border-color: var(--color-success);
+  --bs-form-invalid-color: var(--color-danger);
+  --bs-form-invalid-border-color: var(--color-danger);
+}
+
+/* 1.3 Dark theme */
+[data-bs-theme="dark"] {
+  --color-background: #0F0F10; /*#131318*/
+  --color-foreground: #232323; /*#24262E*/
+  --color-font: #FFFFFF;
+
+  --color-gray: #3E3E3E;
+  --color-light-gray: #6B6B6B;
+
+  /* On dark surfaces the grays lighten on hover instead of darkening */
+  --hover-gray: #555555;
+  --hover-light-gray: #828282;
+
+  --text-light-gray: var(--color-light-gray);
+  --quote-text-color: #999;
+
+  --border-line-color: rgba(255, 255, 255, .2);
+
+  --emphasis-base: #fff;
+  --emphasis-amount: 60%;
+  --subtle-base: #000;
+  --border-subtle-amount: 60%;
+
+  /* Bootstrap palette: lighter link and validation tones so they stay readable on dark surfaces */
+  --bs-link-color: color-mix(in srgb, var(--bs-primary) 60%, #fff);
+  --bs-link-hover-color: color-mix(in srgb, var(--bs-primary) 40%, #fff);
+  --bs-form-valid-color: color-mix(in srgb, var(--color-success) 60%, #fff);
+  --bs-form-valid-border-color: var(--bs-form-valid-color);
+  --bs-form-invalid-color: color-mix(in srgb, var(--color-danger) 60%, #fff);
+  --bs-form-invalid-border-color: var(--bs-form-invalid-color);
+}
+
+/* 1.4 Derived tones: the -text-emphasis, -bg-subtle and -border-subtle shades of each color.
+   Declared for both themes so a nested theme region recalculates them with its own mixing tokens */
+:root, [data-bs-theme="light"], [data-bs-theme="dark"] {
+  --bs-primary-text-emphasis: color-mix(in srgb, var(--bs-primary) var(--emphasis-amount), var(--emphasis-base));
+  --bs-secondary-text-emphasis: color-mix(in srgb, var(--bs-secondary) var(--emphasis-amount), var(--emphasis-base));
+  --bs-success-text-emphasis: color-mix(in srgb, var(--bs-success) var(--emphasis-amount), var(--emphasis-base));
+  --bs-info-text-emphasis: color-mix(in srgb, var(--bs-info) var(--emphasis-amount), var(--emphasis-base));
+  --bs-warning-text-emphasis: color-mix(in srgb, var(--bs-warning) var(--emphasis-amount), var(--emphasis-base));
+  --bs-danger-text-emphasis: color-mix(in srgb, var(--bs-danger) var(--emphasis-amount), var(--emphasis-base));
+
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--bs-primary) 20%, var(--subtle-base));
+  --bs-secondary-bg-subtle: color-mix(in srgb, var(--bs-secondary) 20%, var(--subtle-base));
+  --bs-success-bg-subtle: color-mix(in srgb, var(--bs-success) 20%, var(--subtle-base));
+  --bs-info-bg-subtle: color-mix(in srgb, var(--bs-info) 20%, var(--subtle-base));
+  --bs-warning-bg-subtle: color-mix(in srgb, var(--bs-warning) 20%, var(--subtle-base));
+  --bs-danger-bg-subtle: color-mix(in srgb, var(--bs-danger) 20%, var(--subtle-base));
+
+  --bs-primary-border-subtle: color-mix(in srgb, var(--bs-primary) var(--border-subtle-amount), var(--subtle-base));
+  --bs-secondary-border-subtle: color-mix(in srgb, var(--bs-secondary) var(--border-subtle-amount), var(--subtle-base));
+  --bs-success-border-subtle: color-mix(in srgb, var(--bs-success) var(--border-subtle-amount), var(--subtle-base));
+  --bs-info-border-subtle: color-mix(in srgb, var(--bs-info) var(--border-subtle-amount), var(--subtle-base));
+  --bs-warning-border-subtle: color-mix(in srgb, var(--bs-warning) var(--border-subtle-amount), var(--subtle-base));
+  --bs-danger-border-subtle: color-mix(in srgb, var(--bs-danger) var(--border-subtle-amount), var(--subtle-base));
+}
+
+/* 1.5 Automatic contrast. Institution colors vary per deployment: black text on light colors, white on dark ones — The cutoff point at 0.65 lightness can be tweaked if needed */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --contrast-primary: oklch(from rgba(var(--color-primary)) clamp(0, (0.65 - l) * 1000, 1) 0 0);
+    --contrast-secondary: oklch(from rgba(var(--color-secondary)) clamp(0, (0.65 - l) * 1000, 1) 0 0);
+    --contrast-tertiary: oklch(from rgba(var(--color-tertiary)) clamp(0, (0.65 - l) * 1000, 1) 0 0);
+  }
+}
+
+/* ==========================================================================
+   2. BASE ELEMENTS
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Scrollbar (Chromium/WebKit) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 5px;
+  border-radius: 50px !important;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-foreground);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #555555A2;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--bs-primary);
+}
+
+/* Links: Bootstrap reads the -rgb triplet, which can't follow the dark theme tints */
+a {
+  color: color-mix(in srgb, var(--bs-link-color) calc(var(--bs-link-opacity, 1) * 100%), transparent);
+}
+
+a:hover {
+  --bs-link-color: var(--bs-link-hover-color);
+}
+
+/* Iconify: reserve the icon box before the web component loads, to avoid layout shifting */
+iconify-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+}
+
+/* Icons inside table rows */
+tr i {
+  font-size: 18px;
+}
+
+/* ==========================================================================
+   3. HELPER UTILITIES
+   Pixel-based shorthands. Classes that would collide with a Bootstrap class
+   of a different size get an "x" suffix (.p-5x, .m-5x).
+   ========================================================================== */
+
+/* 3.1 Typography: font size (px) */
+.f-2 { font-size: 2px !important; }
+.f-4 { font-size: 4px !important; }
+.f-6 { font-size: 6px !important; }
+.f-8 { font-size: 8px !important; }
+.f-10 { font-size: 10px !important; }
+.f-12 { font-size: 12px !important; }
+.f-14 { font-size: 14px !important; }
+.f-16 { font-size: 16px !important; }
+.f-18 { font-size: 18px !important; }
+.f-20 { font-size: 20px !important; }
+.f-22 { font-size: 22px !important; }
+.f-24 { font-size: 24px !important; }
+.f-26 { font-size: 26px !important; }
+.f-28 { font-size: 28px !important; }
+.f-30 { font-size: 30px !important; }
+.f-32 { font-size: 32px !important; }
+.f-34 { font-size: 34px !important; }
+.f-36 { font-size: 36px !important; }
+.f-38 { font-size: 38px !important; }
+.f-40 { font-size: 40px !important; }
+.f-42 { font-size: 42px !important; }
+.f-44 { font-size: 44px !important; }
+.f-46 { font-size: 46px !important; }
+.f-48 { font-size: 48px !important; }
+.f-50 { font-size: 50px !important; }
+.f-52 { font-size: 52px !important; }
+.f-54 { font-size: 54px !important; }
+.f-56 { font-size: 56px !important; }
+.f-58 { font-size: 58px !important; }
+.f-60 { font-size: 60px !important; }
+.f-62 { font-size: 62px !important; }
+.f-64 { font-size: 64px !important; }
+.f-66 { font-size: 66px !important; }
+.f-68 { font-size: 68px !important; }
+.f-70 { font-size: 70px !important; }
+.f-72 { font-size: 72px !important; }
+.f-74 { font-size: 74px !important; }
+.f-76 { font-size: 76px !important; }
+.f-78 { font-size: 78px !important; }
+.f-80 { font-size: 80px !important; }
+.f-82 { font-size: 82px !important; }
+.f-84 { font-size: 84px !important; }
+.f-86 { font-size: 86px !important; }
+.f-88 { font-size: 88px !important; }
+.f-90 { font-size: 90px !important; }
+.f-92 { font-size: 92px !important; }
+.f-94 { font-size: 94px !important; }
+.f-96 { font-size: 96px !important; }
+.f-98 { font-size: 98px !important; }
+.f-100 { font-size: 100px !important; }
+
+/* Font weight */
+.f-w-100 { font-weight: 100 !important; }
+.f-w-200 { font-weight: 200 !important; }
+.f-w-300 { font-weight: 300 !important; }
+.f-w-400 { font-weight: 400 !important; }
+.f-w-500 { font-weight: 500 !important; }
+.f-w-600 { font-weight: 600 !important; }
+.f-w-700 { font-weight: 700 !important; }
+.f-w-800 { font-weight: 800 !important; }
+.f-w-900 { font-weight: 900 !important; }
+
+/* Font style */
+.f-s-normal { font-style: normal; }
+.f-s-italic { font-style: italic; }
+.f-s-oblique { font-style: oblique; }
+.f-s-initial { font-style: initial; }
+.f-s-inherit { font-style: inherit; }
+
+/* Text decoration line: combine with a style below, e.g. .text-underline.text-dashed */
+.text-underline { text-decoration-line: underline !important; }
+.text-overline { text-decoration-line: overline !important; }
+.text-strikethrough { text-decoration-line: line-through !important; }
+
+/* Text decoration style */
+.text-solid { text-decoration-style: solid !important; }
+.text-double { text-decoration-style: double !important; }
+.text-dotted { text-decoration-style: dotted !important; }
+.text-dashed { text-decoration-style: dashed !important; }
+.text-wavy { text-decoration-style: wavy !important; }
+
+/* Text decoration resets */
+.text-none { text-decoration: none !important; }
+.text-initial { text-decoration: initial !important; }
+.text-inherit { text-decoration: inherit !important; }
+
+/* Vertical align (Bootstrap equivalents: .align-*) */
+.baseline { vertical-align: baseline; }
+.sub { vertical-align: sub; }
+.super { vertical-align: super; }
+.top { vertical-align: top; }
+.text-top { vertical-align: text-top; }
+.middle { vertical-align: middle; }
+.bottom { vertical-align: bottom; }
+.text-bottom { vertical-align: text-bottom; }
+.initial { vertical-align: initial; }
+.inherit { vertical-align: inherit; }
+
+/* Text align (.text-start, .text-center and .text-end come from Bootstrap) */
+.text-left { text-align: left !important; }
+.text-right { text-align: right !important; }
+.text-justify { text-align: justify !important; }
+
+/* Wrapping and direction */
+.no-wrap { text-wrap: nowrap; }
+.ltr { direction: ltr !important; }
+.rtl { direction: rtl !important; }
+
+/* 3.2 Spacing: padding (px). The x/y axis classes share the side rules; .p-0 comes from Bootstrap */
+.p-5x { padding: 5px !important; }
+.p-10 { padding: 10px !important; }
+.p-15 { padding: 15px !important; }
+.p-20 { padding: 20px !important; }
+.p-25 { padding: 25px !important; }
+.p-30 { padding: 30px !important; }
+.p-35 { padding: 35px !important; }
+.p-40 { padding: 40px !important; }
+.p-45 { padding: 45px !important; }
+.p-50 { padding: 50px !important; }
+.p-l-0, .p-x-0 { padding-left: 0px !important; }
+.p-l-5, .p-x-5 { padding-left: 5px !important; }
+.p-l-10, .p-x-10 { padding-left: 10px !important; }
+.p-l-15, .p-x-15 { padding-left: 15px !important; }
+.p-l-20, .p-x-20 { padding-left: 20px !important; }
+.p-l-25, .p-x-25 { padding-left: 25px !important; }
+.p-l-30, .p-x-30 { padding-left: 30px !important; }
+.p-l-35, .p-x-35 { padding-left: 35px !important; }
+.p-l-40, .p-x-40 { padding-left: 40px !important; }
+.p-l-45, .p-x-45 { padding-left: 45px !important; }
+.p-l-50, .p-x-50 { padding-left: 50px !important; }
+.p-r-0, .p-x-0 { padding-right: 0px !important; }
+.p-r-5, .p-x-5 { padding-right: 5px !important; }
+.p-r-10, .p-x-10 { padding-right: 10px !important; }
+.p-r-15, .p-x-15 { padding-right: 15px !important; }
+.p-r-20, .p-x-20 { padding-right: 20px !important; }
+.p-r-25, .p-x-25 { padding-right: 25px !important; }
+.p-r-30, .p-x-30 { padding-right: 30px !important; }
+.p-r-35, .p-x-35 { padding-right: 35px !important; }
+.p-r-40, .p-x-40 { padding-right: 40px !important; }
+.p-r-45, .p-x-45 { padding-right: 45px !important; }
+.p-r-50, .p-x-50 { padding-right: 50px !important; }
+.p-t-0, .p-y-0 { padding-top: 0px !important; }
+.p-t-5, .p-y-5 { padding-top: 5px !important; }
+.p-t-10, .p-y-10 { padding-top: 10px !important; }
+.p-t-15, .p-y-15 { padding-top: 15px !important; }
+.p-t-20, .p-y-20 { padding-top: 20px !important; }
+.p-t-25, .p-y-25 { padding-top: 25px !important; }
+.p-t-30, .p-y-30 { padding-top: 30px !important; }
+.p-t-35, .p-y-35 { padding-top: 35px !important; }
+.p-t-40, .p-y-40 { padding-top: 40px !important; }
+.p-t-45, .p-y-45 { padding-top: 45px !important; }
+.p-t-50, .p-y-50 { padding-top: 50px !important; }
+.p-b-0, .p-y-0 { padding-bottom: 0px !important; }
+.p-b-5, .p-y-5 { padding-bottom: 5px !important; }
+.p-b-10, .p-y-10 { padding-bottom: 10px !important; }
+.p-b-15, .p-y-15 { padding-bottom: 15px !important; }
+.p-b-20, .p-y-20 { padding-bottom: 20px !important; }
+.p-b-25, .p-y-25 { padding-bottom: 25px !important; }
+.p-b-30, .p-y-30 { padding-bottom: 30px !important; }
+.p-b-35, .p-y-35 { padding-bottom: 35px !important; }
+.p-b-40, .p-y-40 { padding-bottom: 40px !important; }
+.p-b-45, .p-y-45 { padding-bottom: 45px !important; }
+.p-b-50, .p-y-50 { padding-bottom: 50px !important; }
+
+/* Margin (px). Same structure as padding; .m-0 comes from Bootstrap */
+.m-5x { margin: 5px !important; }
+.m-10 { margin: 10px !important; }
+.m-15 { margin: 15px !important; }
+.m-20 { margin: 20px !important; }
+.m-25 { margin: 25px !important; }
+.m-30 { margin: 30px !important; }
+.m-35 { margin: 35px !important; }
+.m-40 { margin: 40px !important; }
+.m-45 { margin: 45px !important; }
+.m-50 { margin: 50px !important; }
+.m-l-0, .m-x-0 { margin-left: 0px !important; }
+.m-l-5, .m-x-5 { margin-left: 5px !important; }
+.m-l-10, .m-x-10 { margin-left: 10px !important; }
+.m-l-15, .m-x-15 { margin-left: 15px !important; }
+.m-l-20, .m-x-20 { margin-left: 20px !important; }
+.m-l-25, .m-x-25 { margin-left: 25px !important; }
+.m-l-30, .m-x-30 { margin-left: 30px !important; }
+.m-l-35, .m-x-35 { margin-left: 35px !important; }
+.m-l-40, .m-x-40 { margin-left: 40px !important; }
+.m-l-45, .m-x-45 { margin-left: 45px !important; }
+.m-l-50, .m-x-50 { margin-left: 50px !important; }
+.m-r-0, .m-x-0 { margin-right: 0px !important; }
+.m-r-5, .m-x-5 { margin-right: 5px !important; }
+.m-r-10, .m-x-10 { margin-right: 10px !important; }
+.m-r-15, .m-x-15 { margin-right: 15px !important; }
+.m-r-20, .m-x-20 { margin-right: 20px !important; }
+.m-r-25, .m-x-25 { margin-right: 25px !important; }
+.m-r-30, .m-x-30 { margin-right: 30px !important; }
+.m-r-35, .m-x-35 { margin-right: 35px !important; }
+.m-r-40, .m-x-40 { margin-right: 40px !important; }
+.m-r-45, .m-x-45 { margin-right: 45px !important; }
+.m-r-50, .m-x-50 { margin-right: 50px !important; }
+.m-t-0, .m-y-0 { margin-top: 0px !important; }
+.m-t-5, .m-y-5 { margin-top: 5px !important; }
+.m-t-10, .m-y-10 { margin-top: 10px !important; }
+.m-t-15, .m-y-15 { margin-top: 15px !important; }
+.m-t-20, .m-y-20 { margin-top: 20px !important; }
+.m-t-25, .m-y-25 { margin-top: 25px !important; }
+.m-t-30, .m-y-30 { margin-top: 30px !important; }
+.m-t-35, .m-y-35 { margin-top: 35px !important; }
+.m-t-40, .m-y-40 { margin-top: 40px !important; }
+.m-t-45, .m-y-45 { margin-top: 45px !important; }
+.m-t-50, .m-y-50 { margin-top: 50px !important; }
+.m-b-0, .m-y-0 { margin-bottom: 0px !important; }
+.m-b-5, .m-y-5 { margin-bottom: 5px !important; }
+.m-b-10, .m-y-10 { margin-bottom: 10px !important; }
+.m-b-15, .m-y-15 { margin-bottom: 15px !important; }
+.m-b-20, .m-y-20 { margin-bottom: 20px !important; }
+.m-b-25, .m-y-25 { margin-bottom: 25px !important; }
+.m-b-30, .m-y-30 { margin-bottom: 30px !important; }
+.m-b-35, .m-y-35 { margin-bottom: 35px !important; }
+.m-b-40, .m-y-40 { margin-bottom: 40px !important; }
+.m-b-45, .m-y-45 { margin-bottom: 45px !important; }
+.m-b-50, .m-y-50 { margin-bottom: 50px !important; }
+
+/* 3.3 Layout: position (Bootstrap equivalents: .position-*) */
+.p-static { position: static; }
+.p-absolute { position: absolute; }
+.p-fixed { position: fixed; }
+.p-relative { position: relative; }
+.p-initial { position: initial; }
+.p-inherit { position: inherit; }
+
+/* Float (Bootstrap equivalents: .float-*) */
+.f-left { float: left; }
+.f-right { float: right; }
+.f-none { float: none; }
+
+/* Flex (.flex-row comes from Bootstrap) */
+.flex-start { justify-content: flex-start; }
+.flex-end { justify-content: flex-end; }
+.flex-col { flex-direction: column !important; }
+
+/* Corner offsets: absolute position 10/15/20px from the named corner; mid-* sit at 45% height */
+.top-l-10, .top-r-10, .mid-l-10, .mid-r-10, .bottom-l-10, .bottom-r-10,
+.top-l-15, .top-r-15, .mid-l-15, .mid-r-15, .bottom-l-15, .bottom-r-15,
+.top-l-20, .top-r-20, .mid-l-20, .mid-r-20, .bottom-l-20, .bottom-r-20 {
+  position: absolute;
+}
+
+.top-l-10, .top-r-10, .mid-l-10, .mid-r-10, .bottom-l-10, .bottom-r-10 { --corner-offset: 10px; }
+.top-l-15, .top-r-15, .mid-l-15, .mid-r-15, .bottom-l-15, .bottom-r-15 { --corner-offset: 15px; }
+.top-l-20, .top-r-20, .mid-l-20, .mid-r-20, .bottom-l-20, .bottom-r-20 { --corner-offset: 20px; }
+
+.top-l-10, .top-r-10,
+.top-l-15, .top-r-15,
+.top-l-20, .top-r-20 {
+  top: var(--corner-offset);
+}
+
+.bottom-l-10, .bottom-r-10,
+.bottom-l-15, .bottom-r-15,
+.bottom-l-20, .bottom-r-20 {
+  bottom: var(--corner-offset);
+}
+
+.mid-l-10, .mid-r-10,
+.mid-l-15, .mid-r-15,
+.mid-l-20, .mid-r-20 {
+  top: 45%;
+}
+
+.top-l-10, .mid-l-10, .bottom-l-10,
+.top-l-15, .mid-l-15, .bottom-l-15,
+.top-l-20, .mid-l-20, .bottom-l-20 {
+  left: var(--corner-offset);
+}
+
+.top-r-10, .mid-r-10, .bottom-r-10,
+.top-r-15, .mid-r-15, .bottom-r-15,
+.top-r-20, .mid-r-20, .bottom-r-20 {
+  right: var(--corner-offset);
+}
+
+.inset-0 { inset: 0; }
+
+/* Viewport sizes: .vw-* set width, .vh-* set height (.vw-100 and .vh-100 come from Bootstrap) */
+.vw-10 { width: 10vw !important; }
+.vw-20 { width: 20vw !important; }
+.vw-25 { width: 25vw !important; }
+.vw-30 { width: 30vw !important; }
+.vw-40 { width: 40vw !important; }
+.vw-50 { width: 50vw !important; }
+.vw-60 { width: 60vw !important; }
+.vw-70 { width: 70vw !important; }
+.vw-80 { width: 80vw !important; }
+.vw-90 { width: 90vw !important; }
+.vh-10 { height: 10vh !important; }
+.vh-20 { height: 20vh !important; }
+.vh-25 { height: 25vh !important; }
+.vh-30 { height: 30vh !important; }
+.vh-40 { height: 40vh !important; }
+.vh-50 { height: 50vh !important; }
+.vh-60 { height: 60vh !important; }
+.vh-70 { height: 70vh !important; }
+.vh-80 { height: 80vh !important; }
+.vh-90 { height: 90vh !important; }
+
+/* 3.4 Borders: a 20% line that adapts to the theme. .border, .border-top and .border-bottom override Bootstrap */
+.border { border: 1px solid var(--border-line-color) !important; }
+.border-top { border-top: 1px solid var(--border-line-color) !important; }
+.border-right { border-right: 1px solid var(--border-line-color) !important; }
+.border-bottom { border-bottom: 1px solid var(--border-line-color) !important; }
+.border-left { border-left: 1px solid var(--border-line-color) !important; }
+
+/* Zero borders: Bootstrap classes redeclared after the overrides above so they still win */
+.border-0 { border: 0 !important; }
+.border-top-0 { border-top: 0 !important; }
+.border-right-0, .border-end-0 { border-right: 0 !important; }
+.border-bottom-0 { border-bottom: 0 !important; }
+.border-left-0, .border-start-0 { border-left: 0 !important; }
+
+/* Radius scale (rem) */
+.b-r-0 { border-radius: 0rem !important; }
+.b-r-1 { border-radius: 1rem !important; }
+.b-r-2 { border-radius: 2rem !important; }
+.b-r-3 { border-radius: 3rem !important; }
+.b-r-4 { border-radius: 4rem !important; }
+.b-r-5 { border-radius: 5rem !important; }
+
+/* Rounded: --rounded-radius (.75rem) replaces Bootstrap's radius for .rounded, .rounded-top and .rounded-bottom */
+.rounded, .rounded-top, .rounded-left, .rounded-top-left { border-top-left-radius: var(--rounded-radius) !important; }
+.rounded, .rounded-top, .rounded-right, .rounded-top-right { border-top-right-radius: var(--rounded-radius) !important; }
+.rounded, .rounded-bottom, .rounded-right, .rounded-bottom-right { border-bottom-right-radius: var(--rounded-radius) !important; }
+.rounded, .rounded-bottom, .rounded-left, .rounded-bottom-left { border-bottom-left-radius: var(--rounded-radius) !important; }
+
+/* Zero and full radius: Bootstrap classes redeclared after the overrides above so they still win */
+.rounded-0 { border-radius: 0 !important; }
+.rounded-top-0, .rounded-left-0, .rounded-start-0, .rounded-top-left-0 { border-top-left-radius: 0 !important; }
+.rounded-top-0, .rounded-right-0, .rounded-end-0, .rounded-top-right-0 { border-top-right-radius: 0 !important; }
+.rounded-bottom-0, .rounded-right-0, .rounded-end-0, .rounded-bottom-right-0 { border-bottom-right-radius: 0 !important; }
+.rounded-bottom-0, .rounded-left-0, .rounded-start-0, .rounded-bottom-left-0 { border-bottom-left-radius: 0 !important; }
+.rounded-circle { border-radius: 50% !important; }
+.rounded-pill { border-radius: var(--bs-border-radius-pill) !important; }
+
+/* 3.5 Interaction: cursor */
+.cursor-default { cursor: default; }
+.link { cursor: pointer; }
+.hint { cursor: help; }
+.forbidden { cursor: not-allowed; }
+.grab { cursor: grab; }
+
+/* Pointer events (Bootstrap equivalent: .pe-none) */
+.no-events { pointer-events: none !important; }
+
+/* 3.6 Misc: list markers */
+ul.disc li { list-style: disc !important; }
+ul.circle li { list-style: circle !important; }
+ul.square li { list-style: square !important; }
+
+/* Screen reader only (Bootstrap equivalent: .visually-hidden) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sr-only-focusable:active, .sr-only-focusable:focus {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+/* Print page breaks */
+.break-before { break-before: page !important; }
+.break-after { break-after: page !important; }
+.avoid-break { break-inside: avoid !important; }
+
+/* Transforms */
+.rotate-90 { transform: rotate(90deg); }
+
+/* ==========================================================================
+   4. COLOR VARIANTS
+   Each color only declares --variant-color, --variant-hover and
+   --variant-contrast (text over the color); sections 5, 6, 10 and the
+   blockquote component consume them.
+   ========================================================================== */
+
+.text-primary, .bg-primary, .text-bg-primary, .border-primary, .link-primary,
+.btn-primary, .btn-outline-primary, .quote-primary,
+.table-primary, .link-underline-primary, .focus-ring-primary {
+  --variant-color: rgba(var(--color-primary));
+  --variant-hover: rgba(var(--hover-primary));
+  --variant-contrast: var(--contrast-primary);
+}
+
+.text-secondary, .bg-secondary, .text-bg-secondary, .border-secondary, .link-secondary,
+.btn-secondary, .btn-outline-secondary, .quote-secondary,
+.table-secondary, .link-underline-secondary, .focus-ring-secondary {
+  --variant-color: rgba(var(--color-secondary));
+  --variant-hover: rgba(var(--hover-secondary));
+  --variant-contrast: var(--contrast-secondary);
+}
+
+.text-tertiary, .bg-tertiary, .text-bg-tertiary, .border-tertiary, .link-tertiary,
+.btn-tertiary, .btn-outline-tertiary, .quote-tertiary,
+.alert-tertiary, .list-group-item-tertiary, .text-tertiary-emphasis, .bg-tertiary-subtle, .border-tertiary-subtle,
+.table-tertiary, .link-underline-tertiary, .focus-ring-tertiary {
+  --variant-color: rgba(var(--color-tertiary));
+  --variant-hover: rgba(var(--hover-tertiary));
+  --variant-contrast: var(--contrast-tertiary);
+}
+
+.text-info, .bg-info, .text-bg-info, .border-info, .link-info,
+.btn-info, .btn-outline-info, .quote-info,
+.table-info, .link-underline-info, .focus-ring-info {
+  --variant-color: var(--color-info);
+  --variant-hover: var(--hover-info);
+  --variant-contrast: #fff;
+}
+
+.text-success, .bg-success, .text-bg-success, .border-success, .link-success,
+.btn-success, .btn-outline-success, .quote-success,
+.table-success, .link-underline-success, .focus-ring-success {
+  --variant-color: var(--color-success);
+  --variant-hover: var(--hover-success);
+  --variant-contrast: #fff;
+}
+
+.text-alert, .bg-alert, .text-bg-alert, .border-alert, .link-alert,
+.btn-alert, .btn-outline-alert, .quote-alert,
+.alert-alert, .list-group-item-alert, .text-alert-emphasis, .bg-alert-subtle, .border-alert-subtle,
+.table-alert, .link-underline-alert, .focus-ring-alert {
+  --variant-color: var(--color-alert);
+  --variant-hover: var(--hover-alert);
+  --variant-contrast: #000;
+}
+
+.text-warning, .bg-warning, .text-bg-warning, .border-warning, .link-warning,
+.btn-warning, .btn-outline-warning, .quote-warning,
+.table-warning, .link-underline-warning, .focus-ring-warning {
+  --variant-color: var(--color-warning);
+  --variant-hover: var(--hover-warning);
+  --variant-contrast: #fff;
+}
+
+.text-danger, .bg-danger, .text-bg-danger, .border-danger, .link-danger,
+.btn-danger, .btn-outline-danger, .quote-danger,
+.table-danger, .link-underline-danger, .focus-ring-danger {
+  --variant-color: var(--color-danger);
+  --variant-hover: var(--hover-danger);
+  --variant-contrast: #fff;
+}
+
+.text-gray, .bg-gray, .text-bg-gray, .border-gray, .link-gray,
+.btn-gray, .btn-outline-gray, .quote-gray,
+.alert-gray, .list-group-item-gray, .text-gray-emphasis, .bg-gray-subtle, .border-gray-subtle,
+.table-gray, .link-underline-gray, .focus-ring-gray {
+  --variant-color: var(--color-gray);
+  --variant-hover: var(--hover-gray);
+  --variant-contrast: #fff;
+}
+
+/* Dark theme: the dark gray blends into dark surfaces, so lines and text use a lighter gray */
+[data-bs-theme="dark"] .text-gray,
+[data-bs-theme="dark"] .border-gray,
+[data-bs-theme="dark"] .link-gray,
+[data-bs-theme="dark"] .btn-outline-gray,
+[data-bs-theme="dark"] .quote-gray {
+  --variant-color: #9E9E9E;
+  --variant-hover: #B8B8B8;
+  --variant-contrast: #000;
+}
+
+.text-light-gray, .bg-light-gray, .text-bg-light-gray, .border-light-gray, .link-light-gray,
+.btn-light-gray, .btn-outline-light-gray, .quote-light-gray,
+.alert-light-gray, .list-group-item-light-gray, .text-light-gray-emphasis, .bg-light-gray-subtle, .border-light-gray-subtle,
+.table-light-gray, .link-underline-light-gray, .focus-ring-light-gray {
+  --variant-color: var(--color-light-gray);
+  --variant-hover: var(--hover-light-gray);
+  --variant-contrast: var(--color-font);
+}
+
+/* ==========================================================================
+   5. COLOR UTILITIES
+   All keep compatibility with Bootstrap's *-opacity-* utilities.
+   ========================================================================== */
+
+.text-primary, .text-secondary, .text-tertiary, .text-info, .text-success,
+.text-alert, .text-warning, .text-danger, .text-gray, .text-light-gray {
+  color: color-mix(in srgb, var(--variant-color) calc(var(--bs-text-opacity, 1) * 100%), transparent) !important;
+}
+
+.bg-primary, .bg-secondary, .bg-tertiary, .bg-info, .bg-success,
+.bg-alert, .bg-warning, .bg-danger, .bg-gray, .bg-light-gray,
+.text-bg-primary, .text-bg-secondary, .text-bg-tertiary, .text-bg-info, .text-bg-success,
+.text-bg-alert, .text-bg-warning, .text-bg-danger, .text-bg-gray, .text-bg-light-gray {
+  background-color: color-mix(in srgb, var(--variant-color) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
+}
+
+.text-bg-primary, .text-bg-secondary, .text-bg-tertiary, .text-bg-info, .text-bg-success,
+.text-bg-alert, .text-bg-warning, .text-bg-danger, .text-bg-gray, .text-bg-light-gray {
+  color: var(--variant-contrast) !important;
+}
+
+/* Transparent background: placed after the color backgrounds so it wins over them
+   (same specificity and !important); also restores Bootstrap's .bg-transparent */
+.bg-none, .bg-transparent {
+  background-color: transparent !important;
+}
+
+.border-primary, .border-secondary, .border-tertiary, .border-info, .border-success,
+.border-alert, .border-warning, .border-danger, .border-gray, .border-light-gray {
+  border-color: color-mix(in srgb, var(--variant-color) calc(var(--bs-border-opacity, 1) * 100%), transparent) !important;
+}
+
+.link-primary, .link-secondary, .link-tertiary, .link-info, .link-success,
+.link-alert, .link-warning, .link-danger, .link-gray, .link-light-gray {
+  color: color-mix(in srgb, var(--variant-color) calc(var(--bs-link-opacity, 1) * 100%), transparent) !important;
+  text-decoration-color: color-mix(in srgb, var(--variant-color) calc(var(--bs-link-underline-opacity, 1) * 100%), transparent) !important;
+}
+
+.link-primary:hover, .link-secondary:hover, .link-tertiary:hover, .link-info:hover, .link-success:hover,
+.link-alert:hover, .link-warning:hover, .link-danger:hover, .link-gray:hover, .link-light-gray:hover,
+.link-primary:focus, .link-secondary:focus, .link-tertiary:focus, .link-info:focus, .link-success:focus,
+.link-alert:focus, .link-warning:focus, .link-danger:focus, .link-gray:focus, .link-light-gray:focus {
+  color: color-mix(in srgb, var(--variant-hover) calc(var(--bs-link-opacity, 1) * 100%), transparent) !important;
+  text-decoration-color: color-mix(in srgb, var(--variant-hover) calc(var(--bs-link-underline-opacity, 1) * 100%), transparent) !important;
+}
+
+/* Dark theme: plain black text would disappear */
+[data-bs-theme="dark"] .text-black {
+  color: #fff !important;
+  font-weight: bold;
+}
+
+/* ==========================================================================
+   6. BUTTONS
+   Shared declarations first, then what differs between solid and outline.
+   ========================================================================== */
+
+.btn-primary, .btn-secondary, .btn-tertiary, .btn-info, .btn-success,
+.btn-alert, .btn-warning, .btn-danger, .btn-gray, .btn-light-gray,
+.btn-outline-primary, .btn-outline-secondary, .btn-outline-tertiary, .btn-outline-info, .btn-outline-success,
+.btn-outline-alert, .btn-outline-warning, .btn-outline-danger, .btn-outline-gray, .btn-outline-light-gray {
+  --bs-btn-border-color: var(--variant-color);
+  --bs-btn-hover-color: var(--variant-contrast);
+  --bs-btn-focus-box-shadow: 0 0 0 var(--bs-focus-ring-width, .25rem) color-mix(in srgb, var(--variant-color) 50%, transparent);
+  --bs-btn-active-color: var(--variant-contrast);
+  --bs-btn-disabled-border-color: var(--variant-color);
+}
+
+.btn-primary, .btn-secondary, .btn-tertiary, .btn-info, .btn-success,
+.btn-alert, .btn-warning, .btn-danger, .btn-gray, .btn-light-gray {
+  --bs-btn-color: var(--variant-contrast);
+  --bs-btn-bg: var(--variant-color);
+  --bs-btn-hover-bg: var(--variant-hover);
+  --bs-btn-hover-border-color: var(--variant-hover);
+  --bs-btn-active-bg: var(--variant-hover);
+  --bs-btn-active-border-color: var(--variant-hover);
+  --bs-btn-disabled-color: var(--variant-contrast);
+  --bs-btn-disabled-bg: var(--variant-color);
+}
+
+.btn-outline-primary, .btn-outline-secondary, .btn-outline-tertiary, .btn-outline-info, .btn-outline-success,
+.btn-outline-alert, .btn-outline-warning, .btn-outline-danger, .btn-outline-gray, .btn-outline-light-gray {
+  --bs-btn-color: var(--variant-color);
+  --bs-btn-hover-bg: var(--variant-color);
+  --bs-btn-hover-border-color: var(--variant-color);
+  --bs-btn-active-bg: var(--variant-color);
+  --bs-btn-active-border-color: var(--variant-color);
+  --bs-btn-disabled-color: var(--variant-color);
+  --bs-btn-disabled-bg: transparent;
+  --bs-gradient: none;
+}
+
+/* Light-gray outline text uses a darker tone so it stays readable on light surfaces */
+.btn-outline-light-gray {
+  --bs-btn-color: var(--text-light-gray);
+  --bs-btn-disabled-color: var(--text-light-gray);
+}
+
+/* Links styled as buttons: Bootstrap only disables .disabled and :disabled */
+a.btn[disabled] {
+  pointer-events: none !important;
+  filter: none !important;
+  opacity: .65 !important;
+}
+
+/* ==========================================================================
+   7. BOOTSTRAP COMPONENTS
+   Rules Bootstrap hardcodes to its own palette (blue focus rings, checked states...).
+   ========================================================================== */
+
+/* Forms */
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: color-mix(in srgb, var(--bs-primary) 50%, #fff);
+  box-shadow: var(--focus-ring);
+}
+
+.was-validated .form-control:valid:focus, .form-control.is-valid:focus,
+.was-validated .form-select:valid:focus, .form-select.is-valid:focus,
+.was-validated .form-check-input:valid:focus, .form-check-input.is-valid:focus {
+  box-shadow: 0 0 0 var(--bs-focus-ring-width, .25rem) color-mix(in srgb, var(--bs-form-valid-border-color) 25%, transparent);
+}
+
+/* Invalid fields keep the danger ring even without focus, so errors stand out */
+.was-validated .form-control:invalid, .form-control.is-invalid,
+.was-validated .form-select:invalid, .form-select.is-invalid,
+.was-validated .form-check-input:invalid, .form-check-input.is-invalid,
+.was-validated .form-control:invalid:focus, .form-control.is-invalid:focus,
+.was-validated .form-select:invalid:focus, .form-select.is-invalid:focus,
+.was-validated .form-check-input:invalid:focus, .form-check-input.is-invalid:focus {
+  box-shadow: 0 0 0 var(--bs-focus-ring-width, .25rem) color-mix(in srgb, var(--bs-form-invalid-border-color) 25%, transparent);
+}
+
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+/* Range thumbs: vendor pseudo-elements must stay in separate rules */
+.form-range::-webkit-slider-thumb {
+  background-color: var(--bs-primary);
+}
+
+.form-range::-moz-range-thumb {
+  background-color: var(--bs-primary);
+}
+
+.form-range::-webkit-slider-thumb:active {
+  background-color: color-mix(in srgb, var(--bs-primary) 30%, #fff);
+}
+
+.form-range::-moz-range-thumb:active {
+  background-color: color-mix(in srgb, var(--bs-primary) 30%, #fff);
+}
+
+.form-range:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px #fff, var(--focus-ring);
+}
+
+.form-range:focus::-moz-range-thumb {
+  box-shadow: 0 0 0 1px #fff, var(--focus-ring);
+}
+
+/* Focus rings */
+.nav-link:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.btn-close {
+  --bs-btn-close-focus-shadow: var(--focus-ring);
+}
+
+.accordion {
+  --bs-accordion-btn-focus-box-shadow: var(--focus-ring);
+}
+
+/* Active states over primary surfaces */
+.dropdown-menu {
+  --bs-dropdown-link-active-color: var(--contrast-primary);
+  --bs-dropdown-link-active-bg: var(--bs-primary);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-color: var(--contrast-primary);
+  --bs-nav-pills-link-active-bg: var(--bs-primary);
+}
+
+.pagination {
+  --bs-pagination-focus-box-shadow: var(--focus-ring);
+  --bs-pagination-active-color: var(--contrast-primary);
+  --bs-pagination-active-bg: var(--bs-primary);
+  --bs-pagination-active-border-color: var(--bs-primary);
+}
+
+.progress, .progress-stacked {
+  --bs-progress-bar-color: var(--contrast-primary);
+  --bs-progress-bar-bg: var(--bs-primary);
+}
+
+.list-group {
+  --bs-list-group-active-color: var(--contrast-primary);
+  --bs-list-group-active-bg: var(--bs-primary);
+  --bs-list-group-active-border-color: var(--bs-primary);
+}
+
+/* Alerts: When started with a direct icon child becomes a
+   centered flex row. Wrap the text in one element
+   (span, div...) so it stays a single flex item. */
+.alert {
+  --bs-alert-border-radius: .6875rem;
+  align-items: center;
+}
+
+.alert:has(> iconify-icon, > svg) {
+  display: flex;
+  gap: .5rem;
+}
+
+.alert > iconify-icon {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+}
+
+/* ==========================================================================
+   8. ANIMATIONS
+   ========================================================================== */
+
+/* Heartbeat: scale pulse; the -card version is subtler and also animates a nested .card */
+.animate-heartbeat {
+  animation: heartbeat 1.5s linear infinite;
+}
+
+.animate-heartbeat-card, .animate-heartbeat-card .card {
+  animation: heartbeat-card 2s linear infinite;
+}
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  25%, 75% { transform: scale(1.06); }
+  50% { transform: scale(1.12); }
+}
+
+@keyframes heartbeat-card {
+  0%, 100% { transform: scale(1); }
+  25%, 75% { transform: scale(1.015); }
+  50% { transform: scale(1.03); }
+}
+
+/* Spin: continuous rotation, used by loading indicators */
+.animate-spin {
+  animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Bounce: vertical float; the -card version moves down and also animates a nested .card */
+.animate-bounce {
+  animation: bounce 3s infinite;
+}
+
+.animate-bounce-card, .animate-bounce-card .card {
+  animation: bounce-card 4s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(-20%);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0, 0, .2, 1);
+  }
+}
+
+@keyframes bounce-card {
+  0%, 100% {
+    transform: translateY(10%);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(0);
+  }
+}
+
+/* Pulse: fades out and back in */
+.animate-pulse {
+  animation: pulse 3s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .65; }
+}
+
+/* Ping: grows while fading, like a radar ping */
+.animate-ping {
+  animation: ping 1s cubic-bezier(0, 0, .2, 1) infinite;
+}
+
+@keyframes ping {
+  75%, 100% {
+    transform: scale(1.8);
+    opacity: .2;
+  }
+}
+
+/* Reduced motion: stop decorative animations; .animate-spin keeps running because it signals loading */
+@media (prefers-reduced-motion: reduce) {
+  .animate-heartbeat, .animate-heartbeat-card, .animate-heartbeat-card .card,
+  .animate-bounce, .animate-bounce-card, .animate-bounce-card .card,
+  .animate-pulse, .animate-ping {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   9. COMPONENTS
+   ========================================================================== */
+
+/* Theme toggle ([data-theme-toggle], any number per page): show the icon for the theme you would switch to */
+[data-bs-theme="dark"] [data-theme-toggle] .dark-mode,
+[data-bs-theme="light"] [data-theme-toggle] .light-mode {
+  display: none;
+}
+
+/* Search input: magnifier icon inside the field, clear button and loading throbber */
+.search-input {
+  padding: 7px 11.6px 7px 35px;
+  background-image: url(../../public/assets/icons/search.svg);
+  background-size: 13px;
+  background-repeat: no-repeat;
+  background-position: 10px center;
+}
+
+[data-bs-theme="dark"] .search-input {
+  background-image: url(../../public/assets/icons/search_dark.svg);
+}
+
+.end-throbber {
+  position: absolute;
+  top: 10px;
+  right: 26.12px;
+}
+
+input[type="search" i]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  margin-left: 10px;
+  height: 1em;
+  width: 1em;
+  border-radius: 50em;
+  background: url(../../public/assets/icons/clear.svg) no-repeat 50% 50%;
+  background-size: contain;
+  cursor: pointer;
+  z-index: 3;
+}
+
+[data-bs-theme="dark"] input[type="search" i]::-webkit-search-cancel-button {
+  background-image: url(../../public/assets/icons/clear_dark.svg);
+}
+
+/* Password input: eye icon that reflects the visibility state, toggled by button.toggle-password.
+   Always visible; !important keeps it over Bootstrap's validation icons */
+.input-password {
+  padding-right: calc(1.5em + .75rem);
+  background-repeat: no-repeat;
+  background-position: right calc(.375em + .1875rem) center;
+  background-size: calc(.75em + .375rem) calc(.75em + .375rem);
+}
+
+.input-password[type=text] {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='%23adb5bd' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z'/%3E%3Cpath d='M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829l.822.822zm-2.943 1.299l.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829z'/%3E%3Cpath d='M3.35 5.47c-.18.16-.353.322-.518.487A13.134 13.134 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7.029 7.029 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709z'/%3E%3Cpath fill-rule='evenodd' d='M13.646 14.354l-12-12 .708-.708 12 12-.708.708z'/%3E%3C/svg%3E") !important;
+}
+
+.input-password[type=password] {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='%23adb5bd' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' d='M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.134 13.134 0 0 0 1.66 2.043C4.12 11.332 5.88 12.5 8 12.5c2.12 0 3.879-1.168 5.168-2.457A13.134 13.134 0 0 0 14.828 8a13.133 13.133 0 0 0-1.66-2.043C11.879 4.668 10.119 3.5 8 3.5c-2.12 0-3.879 1.168-5.168 2.457A13.133 13.133 0 0 0 1.172 8z'/%3E%3Cpath fill-rule='evenodd' d='M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E") !important;
+}
+
+button.toggle-password {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  z-index: 9;
+  width: 28px;
+  height: 30px;
+  background: 0;
+  border: 0;
+}
+
+/* Star rating: radio inputs in reverse order so hovering a star also fills the previous ones */
+.star-rating {
+  display: inline-flex;
+  justify-content: flex-end;
+  flex-flow: row-reverse;
+  cursor: pointer;
+}
+
+.star-rating input {
+  display: none;
+}
+
+.star-rating label {
+  color: rgba(181, 181, 181, .8);
+  font-size: 20px;
+  margin: 0 !important;
+  cursor: pointer;
+  transition: transform .18s ease, color .18s ease;
+  will-change: transform;
+}
+
+.star-rating label:hover,
+.star-rating label:hover ~ label,
+.star-rating input:checked ~ label {
+  color: #FFC107;
+}
+
+.rated {
+  color: #FFC107 !important;
+}
+
+.star-rating:not(.readonly) label:active {
+  transform: scale(1.15);
+}
+
+.star-rating:not(.readonly) input:checked + label {
+  animation: star-pop .28s ease;
+}
+
+.star-rating:not(.readonly) input:focus + label,
+.star-rating:not(.readonly) label:focus {
+  outline: 2px solid rgba(255, 193, 7, .25);
+  outline-offset: 2px;
+}
+
+@keyframes star-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-rating:not(.readonly) input:checked + label {
+    animation: none;
+  }
+}
+
+/* Blockquote: left accent line, secondary by default or any variant via .quote-{color} */
+:where(blockquote.quote) {
+  --variant-color: rgba(var(--color-secondary));
+}
+
+blockquote.quote {
+  border-left: 4px solid var(--variant-color);
+  padding: 8px;
+  font-size: 13px;
+  color: var(--quote-text-color);
+  margin-left: 5px;
+}
+
+blockquote.quote.color-font {
+  color: var(--color-font) !important;
+}
+
+blockquote.quote.color-black {
+  color: rgba(var(--color-black)) !important;
+}
+
+/* Version badge pinned to the bottom-right corner */
+.ver {
+  background-color: var(--color-foreground) !important;
+  padding: .3rem .5rem .3rem .3rem;
+  font-size: 10px;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  z-index: 4;
+  border-top-left-radius: .875rem;
+}
+
+/* ==========================================================================
+   10. COMPONENT VARIANTS
+   Bootstrap color components extended to the custom colors. The variant
+   classes are registered in section 4; the derived tones below follow the
+   mixing tokens of the active theme (1.2 / 1.3).
+   ========================================================================== */
+
+/* Derived tones for the colors Bootstrap doesn't know, and for tables (hardcoded to Bootstrap's palette) */
+.alert-tertiary, .alert-alert, .alert-gray, .alert-light-gray,
+.list-group-item-tertiary, .list-group-item-alert, .list-group-item-gray, .list-group-item-light-gray,
+.text-tertiary-emphasis, .text-alert-emphasis, .text-gray-emphasis, .text-light-gray-emphasis,
+.bg-tertiary-subtle, .bg-alert-subtle, .bg-gray-subtle, .bg-light-gray-subtle,
+.border-tertiary-subtle, .border-alert-subtle, .border-gray-subtle, .border-light-gray-subtle,
+.table-primary, .table-secondary, .table-tertiary, .table-info, .table-success,
+.table-alert, .table-warning, .table-danger, .table-gray, .table-light-gray {
+  --variant-text-emphasis: color-mix(in srgb, var(--variant-color) var(--emphasis-amount), var(--emphasis-base));
+  --variant-bg-subtle: color-mix(in srgb, var(--variant-color) 20%, var(--subtle-base));
+  --variant-border-subtle: color-mix(in srgb, var(--variant-color) var(--border-subtle-amount), var(--subtle-base));
+}
+
+/* Alerts: .alert-tertiary, .alert-alert, .alert-gray, .alert-light-gray */
+.alert-tertiary, .alert-alert, .alert-gray, .alert-light-gray {
+  --bs-alert-color: var(--variant-text-emphasis);
+  --bs-alert-bg: var(--variant-bg-subtle);
+  --bs-alert-border-color: var(--variant-border-subtle);
+  --bs-alert-link-color: var(--variant-text-emphasis);
+}
+
+/* List group items */
+.list-group-item-tertiary, .list-group-item-alert, .list-group-item-gray, .list-group-item-light-gray {
+  --bs-list-group-color: var(--variant-text-emphasis);
+  --bs-list-group-bg: var(--variant-bg-subtle);
+  --bs-list-group-border-color: var(--variant-border-subtle);
+  --bs-list-group-action-hover-color: var(--bs-emphasis-color);
+  --bs-list-group-action-hover-bg: var(--variant-border-subtle);
+  --bs-list-group-action-active-color: var(--bs-emphasis-color);
+  --bs-list-group-action-active-bg: var(--variant-border-subtle);
+  --bs-list-group-active-color: var(--bs-body-bg);
+  --bs-list-group-active-bg: var(--variant-text-emphasis);
+  --bs-list-group-active-border-color: var(--variant-text-emphasis);
+}
+
+/* Subtle and emphasis utilities */
+.text-tertiary-emphasis, .text-alert-emphasis, .text-gray-emphasis, .text-light-gray-emphasis {
+  color: var(--variant-text-emphasis) !important;
+}
+
+.bg-tertiary-subtle, .bg-alert-subtle, .bg-gray-subtle, .bg-light-gray-subtle {
+  background-color: var(--variant-bg-subtle) !important;
+}
+
+.border-tertiary-subtle, .border-alert-subtle, .border-gray-subtle, .border-light-gray-subtle {
+  border-color: var(--variant-border-subtle) !important;
+}
+
+/* Table rows and cells: all colors, theme-aware (Bootstrap hardcodes light tints for its own) */
+.table-primary, .table-secondary, .table-tertiary, .table-info, .table-success,
+.table-alert, .table-warning, .table-danger, .table-gray, .table-light-gray {
+  --bs-table-color: var(--bs-emphasis-color);
+  --bs-table-bg: var(--variant-bg-subtle);
+  --bs-table-border-color: var(--variant-border-subtle);
+  --bs-table-striped-color: var(--bs-emphasis-color);
+  --bs-table-striped-bg: color-mix(in srgb, var(--variant-bg-subtle) 95%, var(--bs-emphasis-color));
+  --bs-table-active-color: var(--bs-emphasis-color);
+  --bs-table-active-bg: color-mix(in srgb, var(--variant-bg-subtle) 90%, var(--bs-emphasis-color));
+  --bs-table-hover-color: var(--bs-emphasis-color);
+  --bs-table-hover-bg: color-mix(in srgb, var(--variant-bg-subtle) 92.5%, var(--bs-emphasis-color));
+  color: var(--bs-table-color);
+  border-color: var(--bs-table-border-color);
+}
+
+/* Link underline color: all colors (Bootstrap reads -rgb triplets, which only primary and secondary override) */
+.link-underline-primary, .link-underline-secondary, .link-underline-tertiary, .link-underline-info, .link-underline-success,
+.link-underline-alert, .link-underline-warning, .link-underline-danger, .link-underline-gray, .link-underline-light-gray {
+  text-decoration-color: color-mix(in srgb, var(--variant-color) calc(var(--bs-link-underline-opacity, 1) * 100%), transparent) !important;
+}
+
+/* Focus ring color for .focus-ring: all colors */
+.focus-ring-primary, .focus-ring-secondary, .focus-ring-tertiary, .focus-ring-info, .focus-ring-success,
+.focus-ring-alert, .focus-ring-warning, .focus-ring-danger, .focus-ring-gray, .focus-ring-light-gray {
+  --bs-focus-ring-color: color-mix(in srgb, var(--variant-color) calc(var(--bs-focus-ring-opacity, .25) * 100%), transparent);
+}
