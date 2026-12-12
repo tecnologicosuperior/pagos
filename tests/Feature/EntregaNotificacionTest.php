@@ -1,0 +1,102 @@
+<?php
+
+use App\Jobs\EnviarEntrega;
+use App\Models\Entrega;
+use App\Models\Notificacion;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    config([
+        'pagos.destinos.diplomados' => ['url' => 'https://diplomados.test/pagos/router', 'secreto' => 'secreto-diplomados', 'prefijos' => ['1']],
+        'pagos.entregas.intentos' => 3,
+    ]);
+
+    $this->notificacion = Notificacion::create([
+        'uuid' => '7f1c2a8e-0000-4000-8000-000000000001',
+        'proveedor' => 'paymentez',
+        'transaccion_id' => 'PR-1001',
+        'referencia' => '1-Inscripcion-25-abc',
+        'estado' => 'Aprobado',
+        'clave' => 'paymentez|PR-1001|1|3',
+        'contenido' => ['transaction' => ['id' => 'PR-1001']],
+        'evento' => ['version' => 1, 'evento' => '7f1c2a8e-0000-4000-8000-000000000001', 'transaccion' => ['estado' => 'aprobado']],
+    ]);
+
+    $this->entrega = Entrega::create([
+        'notificacion_id' => $this->notificacion->id,
+        'destino' => 'diplomados',
+        'estado' => 'Pendiente',
+    ]);
+});
+
+test('envía el evento firmado con HMAC y marca la entrega como entregada con un 2xx', function () {
+    Http::fake(['diplomados.test/*' => Http::response(['status' => 'ok'], 200)]);
+
+    (new EnviarEntrega($this->entrega))->handle();
+
+    Http::assertSent(function (Request $request) {
+        $timestamp = $request->header('X-Pagos-Timestamp')[0];
+        $firma = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $request->body(), 'secreto-diplomados');
+
+        return $request->url() === 'https://diplomados.test/pagos/router'
+            && $request->method() === 'POST'
+            && $request->header('X-Pagos-Evento')[0] === '7f1c2a8e-0000-4000-8000-000000000001'
+            && hash_equals($firma, $request->header('X-Pagos-Firma')[0])
+            && $request->data() === $this->notificacion->evento;
+    });
+
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Entregada')
+        ->and($entrega->intentos)->toBe(1)
+        ->and($entrega->codigo_respuesta)->toBe(200)
+        ->and($entrega->entregada_en)->not->toBeNull();
+});
+
+test('registra el intento fallido y deja la entrega pendiente para reintentar', function () {
+    Http::fake(['diplomados.test/*' => Http::response('Error interno', 500)]);
+
+    (new EnviarEntrega($this->entrega))->handle();
+
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Pendiente')
+        ->and($entrega->intentos)->toBe(1)
+        ->and($entrega->codigo_respuesta)->toBe(500)
+        ->and($entrega->respuesta)->toBe('Error interno');
+});
+
+test('registra un error de conexión como intento fallido', function () {
+    Http::fake(fn () => throw new ConnectionException('Connection refused'));
+
+    (new EnviarEntrega($this->entrega))->handle();
+
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Pendiente')
+        ->and($entrega->intentos)->toBe(1)
+        ->and($entrega->codigo_respuesta)->toBeNull()
+        ->and($entrega->respuesta)->toBe('Connection refused');
+});
+
+test('marca la entrega como fallida al agotar los intentos configurados', function () {
+    Http::fake(['diplomados.test/*' => Http::response('Error interno', 500)]);
+    $this->entrega->update(['intentos' => 2]);
+
+    (new EnviarEntrega($this->entrega))->handle();
+
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Fallida')->and($entrega->intentos)->toBe(3);
+});
+
+test('no vuelve a enviar una entrega ya entregada', function () {
+    Http::fake();
+    $this->entrega->update(['estado' => 'Entregada']);
+
+    (new EnviarEntrega($this->entrega))->handle();
+
+    Http::assertNothingSent();
+    expect($this->entrega->fresh()->intentos)->toBe(0);
+});

@@ -2,10 +2,14 @@
 
 use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SessionController::class, 'index'])->name('login');
 Route::post('/', [SessionController::class, 'store']);
+
+// Webhooks de proveedores de pago
+Route::post('/webhooks/paymentez', [WebhookController::class, 'paymentez'])->name('webhooks.paymentez');
 
 Route::middleware('auth')->group(function () {
 
