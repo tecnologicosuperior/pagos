@@ -21,6 +21,82 @@ Los lineamientos a seguir durante la totalidad del desarrollo de software instit
 
 
 
+## Funcionamiento del router
+
+Cada institución tiene su propia instalación (`INSTITUCION_ID`). El router:
+
+1. Recibe el webhook del proveedor (`POST /webhooks/paymentez`) y valida su firma (`stoken` con las credenciales SERVER o CLIENT).
+2. Guarda la notificación en `notificaciones`; una notificación repetida (misma transacción, estado y detalle) responde `200` sin reenviarse.
+3. Elige los destinos por el prefijo de la referencia (texto antes del primer `-`) y crea una fila en `entregas` por destino.
+4. Envía por cola el evento firmado y reintenta con espera creciente (60 s, 5 min, 15 min, 30 min, 1 h, 2 h y luego cada 6 h) hasta `PAGOS_ENTREGA_INTENTOS`; después la entrega queda `Fallida`.
+
+Respuestas al proveedor: `200 {"status":"ok"}`, `200 {"status":"duplicado"}`, `401` firma inválida, `422` webhook malformado.
+
+Requiere un worker de cola en ejecución (`php artisan queue:work`) con `QUEUE_CONNECTION` distinto de `sync`.
+
+### Variables de entorno
+
+| Variable | Uso |
+| --- | --- |
+| `PAYMENTEZ_SERVER_APP_CODE`, `PAYMENTEZ_SERVER_APP_KEY` | Credenciales SERVER de Paymentez de la institución |
+| `PAYMENTEZ_CLIENT_APP_CODE`, `PAYMENTEZ_CLIENT_APP_KEY` | Credenciales CLIENT de Paymentez de la institución |
+| `DESTINO_DIPLOMADOS_URL`, `DESTINO_DIPLOMADOS_SECRETO`, `DESTINO_DIPLOMADOS_PREFIJOS` | Destino Diplomados (prefijos por defecto: `1`) |
+| `DESTINO_POLISOFT_URL`, `DESTINO_POLISOFT_SECRETO`, `DESTINO_POLISOFT_PREFIJOS` | Destino PoliSoft (prefijos por defecto: `9,10`) |
+| `PAGOS_ENTREGA_INTENTOS`, `PAGOS_ENTREGA_TIMEOUT` | Intentos máximos por entrega (10) y segundos por petición (15) |
+
+Un destino sin URL o sin secreto nunca recibe eventos: su entrega queda `Fallida`.
+
+### Contrato del evento (v1)
+
+Cada destino recibe un `POST` con cuerpo JSON y estos headers:
+
+| Header | Valor |
+| --- | --- |
+| `X-Pagos-Evento` | UUID del evento; es el mismo en todos los reintentos (usarlo para idempotencia) |
+| `X-Pagos-Timestamp` | Unix timestamp del envío |
+| `X-Pagos-Firma` | `sha256=` + `hash_hmac('sha256', "{timestamp}.{cuerpo}", secreto)` |
+
+```json
+{
+    "version": 1,
+    "evento": "7f1c2a8e-…",
+    "institucion": "PS",
+    "proveedor": "paymentez",
+    "transaccion": {
+        "id": "PR-1001",
+        "referencia": "1-Inscripcion-25-abc",
+        "estado": "aprobado",
+        "estado_proveedor": "1",
+        "detalle_estado_proveedor": "3",
+        "monto": "150000.00",
+        "metodo_pago": "tarjeta_credito",
+        "codigo_autorizacion": "AUT123"
+    },
+    "usuario": { "id": "25", "email": "estudiante@correo.com" },
+    "datos_proveedor": { "…": "webhook original del proveedor" }
+}
+```
+
+- `estado`: `aprobado`, `pendiente`, `cancelado`, `rechazado`, `expirado`, `reembolsado` o `desconocido`. Se reenvían todos.
+- `metodo_pago`: `tarjeta_credito`, `pse`, `daviplata` u `otro`.
+- `usuario.id` es el `user.id` enviado al proveedor (en PoliSoft el estudiante, en Diplomados la inscripción).
+
+El destino debe:
+
+1. Calcular la firma con el cuerpo **crudo** recibido (`$request->getContent()`), compararla con `hash_equals` y rechazar con `401` si no coincide o si el timestamp tiene más de 5 minutos.
+2. Responder `2xx` cuando procesó el evento o cuando ya lo había procesado (mismo `X-Pagos-Evento`); cualquier otra respuesta provoca un reintento.
+
+```php
+$cuerpo = $request->getContent();
+$timestamp = (string) $request->header('X-Pagos-Timestamp');
+$esperada = 'sha256='.hash_hmac('sha256', "{$timestamp}.{$cuerpo}", config('services.router_pagos.secreto'));
+
+abort_unless(hash_equals($esperada, (string) $request->header('X-Pagos-Firma')), 401);
+abort_if(abs(time() - (int) $timestamp) > 300, 401);
+```
+
+
+
 ## Tecnologías
 - Laravel 13
 - PHP 8.5
