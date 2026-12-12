@@ -100,3 +100,34 @@ test('no vuelve a enviar una entrega ya entregada', function () {
     Http::assertNothingSent();
     expect($this->entrega->fresh()->intentos)->toBe(0);
 });
+
+test('no envía y marca como fallida una entrega cuyo destino no tiene secreto', function () {
+    Http::fake();
+    config(['pagos.destinos.diplomados.secreto' => ' ']);
+
+    (new EnviarEntrega($this->entrega))->handle();
+
+    Http::assertNothingSent();
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Fallida')
+        ->and($entrega->intentos)->toBe(0)
+        ->and($entrega->respuesta)->toBe('Destino sin URL o secreto configurado');
+});
+
+test('reprograma los reintentos con espera creciente hasta agotar los intentos', function () {
+    Http::fake(['diplomados.test/*' => Http::response('No disponible', 503)]);
+    config(['pagos.entregas.intentos' => 10]);
+    $esperas = [];
+
+    for ($i = 0; $i < 10; $i++) {
+        $job = (new EnviarEntrega($this->entrega))->withFakeQueueInteractions();
+        $job->handle();
+        if ($job->job->isReleased()) {
+            $esperas[] = $job->job->releaseDelay;
+        }
+    }
+
+    expect($esperas)->toBe([60, 300, 900, 1800, 3600, 7200, 21600, 21600, 21600])
+        ->and($this->entrega->fresh()->estado)->toBe('Fallida')
+        ->and($this->entrega->fresh()->intentos)->toBe(10);
+});

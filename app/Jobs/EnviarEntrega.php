@@ -64,6 +64,13 @@ class EnviarEntrega implements ShouldQueue
         }
 
         $destino = config("pagos.destinos.{$entrega->destino}");
+
+        if (blank(trim((string) ($destino['url'] ?? ''))) || blank(trim((string) ($destino['secreto'] ?? '')))) {
+            // Nunca se envía un evento sin firma o a una URL vacía.
+            $entrega->update(['estado' => 'Fallida', 'respuesta' => 'Destino sin URL o secreto configurado']);
+
+            return;
+        }
         $cuerpo = json_encode($entrega->notificacion->evento, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $timestamp = (string) now()->timestamp;
         $codigo = null;

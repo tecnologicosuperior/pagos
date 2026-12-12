@@ -140,3 +140,43 @@ test('guarda sin reenviar una referencia cuyo prefijo no tiene destino', functio
     expect(Notificacion::count())->toBe(1)->and(Entrega::count())->toBe(0);
     Queue::assertNothingPushed();
 });
+
+test('rechaza con 422 campos que no son escalares sin guardar ni reenviar', function (string $grupo, string $campo) {
+    $payload = webhookPaymentez();
+    $payload[$grupo][$campo] = ['1'];
+
+    $this->postJson('/webhooks/paymentez', $payload)->assertUnprocessable()->assertJsonPath('status', 'error');
+
+    expect(Notificacion::count())->toBe(0);
+    Queue::assertNothingPushed();
+})->with([
+    ['user', 'id'],
+    ['transaction', 'status'],
+    ['transaction', 'status_detail'],
+    ['transaction', 'payment_method_type'],
+]);
+
+test('rechaza con 401 cuando las credenciales configuradas están vacías', function () {
+    config(['pagos.proveedores.paymentez' => ['server_code' => '', 'server_key' => '', 'client_code' => null, 'client_key' => ' ']]);
+
+    $this->postJson('/webhooks/paymentez', webhookPaymentez([], '', ''))->assertUnauthorized();
+
+    expect(Notificacion::count())->toBe(0);
+});
+
+test('rechaza con 422 un cuerpo que no es JSON', function () {
+    $this->call('POST', '/webhooks/paymentez', [], [], [], ['CONTENT_TYPE' => 'application/json'], 'no es json')
+        ->assertUnprocessable();
+
+    expect(Notificacion::count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+test('acepta un user.id numérico', function () {
+    $payload = webhookPaymentez();
+    $payload['user']['id'] = 25;
+
+    $this->postJson('/webhooks/paymentez', $payload)->assertOk();
+
+    expect(Notificacion::sole()->evento['usuario']['id'])->toBe('25');
+});

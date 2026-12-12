@@ -20,9 +20,9 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 
 ## Tasks
 
-- [ ] **T1** (S1-S5) Config `config/pagos.php` + migraciones/modelos `notificaciones` y `entregas` — inline — commit: -
-- [ ] **T2** (S1, S2, S5, S6, S7) Webhook Paymentez: ruta, validación, normalización, guardado e idempotencia — inline — commit: -
-- [ ] **T3** (S3, S5, S7) Enrutamiento por prefijo + job de entrega firmada con reintentos — inline — commit: -
+- [x] **T1** (S1-S5) Config `config/pagos.php` + migraciones/modelos `notificaciones` y `entregas` — inline — commit: aee8eea
+- [x] **T2** (S1, S2, S5, S6, S7) Webhook Paymentez: ruta, validación, normalización, guardado e idempotencia — inline — commit: aee8eea
+- [x] **T3** (S3, S5, S7) Enrutamiento por prefijo + job de entrega firmada con reintentos — inline — commit: aee8eea
 - [ ] **T4** (S8) Panel Livewire: listado, detalle y reenvío manual — inline — commit: -
 - [ ] **T5** (S5, S9) Documentación del contrato para destinos, `.env.example`, CHANGELOG — inline — commit: -
 
@@ -32,3 +32,7 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 - **L2** (corrección del usuario): "Una observación, habrán 3 instalaciones de este proyecto en cada institución, no es que este proyecto vaya a recibir las notificacione, no. habrá un pagos.politencicoaltonivel..... pagos.tecnologicosuperior... pagos.politecnicosuperior... así que el problema que planteas o la propuesta no hace falta. Me gusta el formato a de lo que recibirían los destidnos con el hmac. Como se identifican las institucioens ya lo expliqué. Todos los estados. Lo puede hacer yo mismo, pero primaro hagamos toda la implementación de este proyecto, luego adaptamos los otros 2"
 - **L3** (evidencia): exploración del borrador `estudiantes/pagos` (sin auth al reenviar, 203 en firma inválida, sin persistencia), PoliSoft (`POST /confirmar-pago`, `user.id`=estudiante) y Diplomados (`POST /pagos/confirmar`, `user.id`=inscripción, tests esperan 401/422/200).
 - **L4** (decisión técnica): mapeo `status=2` + `status_detail=7` → `reembolsado` según la documentación de Paymentez; verificar con un webhook real de devolución.
+- **L5** (petición del usuario): "Pues ignorala en el gitignore" → `/estudiantes` añadido a `.gitignore`.
+- **L6** (petición del usuario): "Además me gustaría los nombre de las tablas de la base de datos en español. Apoyate de las skills de laravel boosts" → tablas `notificaciones`/`entregas`, columna `payload` → `contenido`; job con `WithoutOverlapping`, `$timeout` y `failed()` según `laravel-best-practices/rules/queue-jobs.md`.
+- **L7** (evidencia): T1–T3 en commit aee8eea (896 líneas, por encima del corte de ~400; tareas acopladas). 21 tests Pest en verde. Pendiente: verificación independiente (Risk item 2: validación de firma y HMAC).
+- **L8** (verificación independiente, solo lectura estática): defectos corregidos — campos no escalares (`user.id`, `status`, `status_detail`, `payment_method_type`) daban 500 → ahora 422; destino sin URL/secreto ya no envía sin firma (marca `Fallida`). Agregados tests de credenciales vacías, cuerpo no JSON, `user.id` numérico y secuencia de esperas. 30 tests en verde. Revisión nativa bloqueada: falta modelo para `review-risk` en models.json.

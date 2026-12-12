@@ -47,11 +47,13 @@ class PaymentezService
         return Validator::make($payload, [
             'transaction' => ['required', 'array'],
             'transaction.id' => ['required', 'string'],
-            'transaction.status' => ['required'],
+            'transaction.status' => ['required', 'numeric'],
+            'transaction.status_detail' => ['nullable', 'numeric'],
+            'transaction.payment_method_type' => ['nullable', 'numeric'],
             'transaction.stoken' => ['required', 'string'],
             'transaction.dev_reference' => ['nullable', 'string'],
             'user' => ['required', 'array'],
-            'user.id' => ['required'],
+            'user.id' => ['required', fn (string $atributo, mixed $valor, \Closure $fallar) => is_scalar($valor) || $fallar("El campo {$atributo} debe ser texto o número.")],
         ])->errors()->toArray();
     }
 
@@ -66,7 +68,7 @@ class PaymentezService
         $stoken = (string) $payload['transaction']['stoken'];
 
         foreach ([['server_code', 'server_key'], ['client_code', 'client_key']] as [$codigo, $llave]) {
-            if (blank($credenciales[$codigo] ?? null) || blank($credenciales[$llave] ?? null)) {
+            if (blank(trim((string) ($credenciales[$codigo] ?? ''))) || blank(trim((string) ($credenciales[$llave] ?? '')))) {
                 continue;
             }
 
