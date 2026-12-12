@@ -180,3 +180,12 @@ test('acepta un user.id numérico', function () {
 
     expect(Notificacion::sole()->evento['usuario']['id'])->toBe('25');
 });
+
+test('no guarda ni reenvía el stoken del proveedor', function () {
+    $this->postJson('/webhooks/paymentez', webhookPaymentez())->assertOk();
+
+    $notificacion = Notificacion::sole();
+    expect($notificacion->contenido['transaction'])->not->toHaveKey('stoken')
+        ->and($notificacion->evento['datos_proveedor']['transaction'])->not->toHaveKey('stoken')
+        ->and($notificacion->evento['datos_proveedor']['transaction']['id'])->toBe('PR-1001');
+});

@@ -73,7 +73,7 @@ Cada destino recibe un `POST` con cuerpo JSON y estos headers:
         "codigo_autorizacion": "AUT123"
     },
     "usuario": { "id": "25", "email": "estudiante@correo.com" },
-    "datos_proveedor": { "…": "webhook original del proveedor" }
+    "datos_proveedor": { "…": "webhook original del proveedor, sin el stoken" }
 }
 ```
 

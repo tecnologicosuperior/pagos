@@ -24,7 +24,12 @@ class WebhookController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Firma inválida'], 401);
         }
 
-        $notificacion = NotificacionService::registrar('paymentez', PaymentezService::normalizar($payload), $payload);
+        $normalizada = PaymentezService::normalizar($payload);
+
+        // El stoken es una credencial reutilizable: no se guarda ni se reenvía a los destinos.
+        unset($payload['transaction']['stoken']);
+
+        $notificacion = NotificacionService::registrar('paymentez', $normalizada, $payload);
 
         return response()->json(['status' => $notificacion === null ? 'duplicado' : 'ok']);
     }

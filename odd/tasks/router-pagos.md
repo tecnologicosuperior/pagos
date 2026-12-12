@@ -23,7 +23,7 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 - [x] **T1** (S1-S5) Config `config/pagos.php` + migraciones/modelos `notificaciones` y `entregas` — inline — commit: aee8eea
 - [x] **T2** (S1, S2, S5, S6, S7) Webhook Paymentez: ruta, validación, normalización, guardado e idempotencia — inline — commit: aee8eea
 - [x] **T3** (S3, S5, S7) Enrutamiento por prefijo + job de entrega firmada con reintentos — inline — commit: aee8eea
-- [ ] **T4** (S8) Panel Livewire: listado, detalle y reenvío manual — inline — commit: -
+- [x] **T4** (S8) Panel Livewire: listado, detalle y reenvío manual — worker — commit: (ver L10)
 - [x] **T5** (S5, S9) Documentación del contrato para destinos, `.env.example`, CHANGELOG — inline — commit: (ver L9)
 
 ## Log
@@ -37,3 +37,5 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 - **L7** (evidencia): T1–T3 en commit aee8eea (896 líneas, por encima del corte de ~400; tareas acopladas). 21 tests Pest en verde. Pendiente: verificación independiente (Risk item 2: validación de firma y HMAC).
 - **L8** (verificación independiente, solo lectura estática): defectos corregidos — campos no escalares (`user.id`, `status`, `status_detail`, `payment_method_type`) daban 500 → ahora 422; destino sin URL/secreto ya no envía sin firma (marca `Fallida`). Agregados tests de credenciales vacías, cuerpo no JSON, `user.id` numérico y secuencia de esperas. 30 tests en verde. Revisión nativa bloqueada: falta modelo para `review-risk` en models.json.
 - **L9** (evidencia): T5 — contrato v1 y variables en README, entradas en CHANGELOG. `.env.example` bloqueado por la política de seguridad del harness: el usuario debe agregar las variables a mano.
+- **L10** (evidencia): T4 — panel Livewire role:2 (`/notificaciones`, `/notificaciones/{notificacion}`), reenvío manual con verificación de administrador. 41 tests en verde (verificado por el padre). Riesgo conocido: un reenvío con un reintento ya programado puede generar intentos duplicados; los destinos deben ser idempotentes por `X-Pagos-Evento`.
+- **L11** (revisión nativa review-858c4f64befa3e25 aprobada; usuario): "R1 Dejemoslo así tal cuál de momento / R2 Hazlo" → el `stoken` se elimina de `contenido` y `datos_proveedor`.
