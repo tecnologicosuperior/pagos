@@ -3,6 +3,7 @@
 use App\Http\Controllers\SessionController;
 use App\Http\Middleware\AssignRequestReference;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\VerificarIpProveedor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'ip.proveedor' => VerificarIpProveedor::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

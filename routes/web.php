@@ -9,7 +9,7 @@ Route::get('/', [SessionController::class, 'index'])->name('login');
 Route::post('/', [SessionController::class, 'store']);
 
 // Webhooks de proveedores de pago
-Route::post('/webhooks/paymentez', [WebhookController::class, 'paymentez'])->name('webhooks.paymentez');
+Route::post('/webhooks/paymentez', [WebhookController::class, 'paymentez'])->middleware('ip.proveedor:paymentez')->name('webhooks.paymentez');
 
 Route::middleware('auth')->group(function () {
 

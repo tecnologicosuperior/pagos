@@ -25,6 +25,7 @@ return [
             'server_key' => env('PAYMENTEZ_SERVER_APP_KEY'),
             'client_code' => env('PAYMENTEZ_CLIENT_APP_CODE'),
             'client_key' => env('PAYMENTEZ_CLIENT_APP_KEY'),
+            'ips' => $lista(env('PAYMENTEZ_IPS')),
         ],
     ],
 
