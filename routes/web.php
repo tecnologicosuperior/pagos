@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PanelController;
 use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\WebhookController;
@@ -25,5 +26,9 @@ Route::middleware('auth')->group(function () {
     // Dashboard
     Route::middleware('role:2')->group(function () {
         Route::get('/dashboard', [SampleController::class, 'dashboard'])->name('dashboard');
+
+        // Panel de notificaciones de pago
+        Route::get('/notificaciones', [PanelController::class, 'notificaciones'])->name('notificaciones.index');
+        Route::get('/notificaciones/{notificacion}', [PanelController::class, 'notificacion'])->name('notificaciones.show');
     });
 });

@@ -12,6 +12,9 @@
                     <p>Lorem ipsum dolor sit, amet consectetur adipisicing elit. Ipsam harum et, minus quibusdam modi, perspiciatis ab distinctio, voluptates dolorem ullam similique! Ad eos laborum velit ipsa quibusdam iusto ullam repellat!</p>
                 </div>
                 <div class="card-footer d-flex gap-2">
+                    <a href="{{ route('notificaciones.index') }}" class="btn btn-primary">
+                        <iconify-icon icon="mdi:bell-ring-outline"></iconify-icon> Notificaciones
+                    </a>
                     <a onclick="document.querySelector('#logout-form').submit();" class="btn btn-danger">Logout</a>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">@csrf</form>
                     @if (count(Auth::user()?->roles_permitidos) > 1)
