@@ -6,7 +6,7 @@ const mostrarToast = (icono, titulo) => mostrarSwal({
     toast: true,
     position: 'top-end',
     icon: icono,
-    title: titulo,
+    titleText: titulo,
     showConfirmButton: false,
     timer: 4000,
     timerProgressBar: true,

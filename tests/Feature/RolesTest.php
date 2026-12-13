@@ -68,3 +68,10 @@ test('las directivas Blade de los roles eliminados ya no existen', function (str
 test('el modelo de usuario ya no expone los métodos de los roles eliminados', function (string $metodo) {
     expect(method_exists(User::class, $metodo))->toBeFalse();
 })->with(['isEstudiante', 'isColaborador', 'rolesPermitidos']);
+
+test('el administrador se reconoce aunque el driver devuelva role_id como texto', function () {
+    $usuario = (new User)->setRawAttributes(['role_id' => '2']);
+
+    expect($usuario->isAdministrador())->toBeTrue()
+        ->and($usuario->role_id)->toBe(2);
+});
