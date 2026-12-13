@@ -36,28 +36,51 @@
                     </div>
                 </div>
             </div>
+
+            <div class="filter-chips" role="group" aria-label="Filtrar por atención de entregas">
+                <span class="filter-chips-title">Atención:</span>
+                <button type="button" wire:key="atencion-todas" class="chip" aria-pressed="{{ $atencionActiva === '' ? 'true' : 'false' }}" wire:click="$set('atencion', '')">
+                    <span class="chip-dot" aria-hidden="true"></span>Todas <span class="chip-count">{{ $conteos['todas'] }}</span>
+                </button>
+                @foreach ($filtrosAtencion as $clave => $filtro)
+                    <button type="button" wire:key="atencion-{{ $clave }}" class="chip" aria-pressed="{{ $atencionActiva === $clave ? 'true' : 'false' }}" wire:click="$set('atencion', '{{ $clave }}')">
+                        <span class="chip-dot bg-{{ $filtro['color'] }}" aria-hidden="true"></span>{{ $filtro['etiqueta'] }} <span class="chip-count">{{ $conteos[$clave] }}</span>
+                    </button>
+                @endforeach
+            </div>
         </div>
 
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Notificaciones de pago recibidas, más recientes primero; las filas se tiñen según la peor entrega</caption>
                     <thead>
                         <tr>
-                            <th>Fecha</th>
-                            <th>Proveedor</th>
-                            <th>Transacción</th>
-                            <th>Referencia</th>
-                            <th>Estado</th>
-                            <th>Entregas</th>
-                            <th></th>
+                            <th scope="col">Atención</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Proveedor</th>
+                            <th scope="col">Transacción</th>
+                            <th scope="col">Referencia</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Entregas</th>
+                            <th scope="col"><span class="visually-hidden">Acciones</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($notificaciones as $notificacion)
-                            <tr wire:key="notificacion-{{ $notificacion->id }}">
+                            @php($fila = $atenciones[$notificacion->id])
+                            <tr wire:key="notificacion-{{ $notificacion->id }}" @class([
+                                'row-accent table-danger' => $fila['color'] === 'danger',
+                                'row-accent table-warning' => $fila['color'] === 'warning',
+                            ])>
+                                <td>
+                                    <span class="attention attention-{{ $fila['color'] }}">
+                                        <iconify-icon icon="{{ $fila['icono'] }}" aria-hidden="true"></iconify-icon>{{ $fila['etiqueta'] }}
+                                    </span>
+                                </td>
                                 <td class="text-nowrap">{{ $notificacion->created_at?->format('Y-m-d H:i:s') }}</td>
                                 <td>{{ $notificacion->proveedor }}</td>
-                                <td class="fw-semibold">{{ $notificacion->transaccion_id }}</td>
+                                <th scope="row" class="fw-semibold">{{ $notificacion->transaccion_id }}</th>
                                 <td>{{ $notificacion->referencia ?? '—' }}</td>
                                 <td>{{ $notificacion->estado }}</td>
                                 <td>
@@ -68,7 +91,12 @@
                                                 'badge-soft-success' => $entrega->estado === 'Entregada',
                                                 'badge-soft-warning' => $entrega->estado === 'Pendiente',
                                                 'badge-soft-danger' => $entrega->estado === 'Fallida',
-                                            ])>{{ $entrega->destino }}: {{ $entrega->estado }}</span>
+                                            ])>
+                                                @isset($iconosEntrega[$entrega->estado])
+                                                    <iconify-icon icon="{{ $iconosEntrega[$entrega->estado] }}" aria-hidden="true"></iconify-icon>
+                                                @endisset
+                                                {{ $entrega->destino }}: {{ $entrega->estado }}
+                                            </span>
                                         @empty
                                             <span class="small text-body-secondary">Sin destino</span>
                                         @endforelse
@@ -76,13 +104,13 @@
                                 </td>
                                 <td class="text-end">
                                     <a href="{{ route('notificaciones.show', $notificacion) }}" class="btn btn-sm btn-outline-primary text-nowrap">
-                                        <iconify-icon icon="mdi:eye"></iconify-icon> Ver
+                                        <iconify-icon icon="mdi:eye"></iconify-icon> Ver<span class="visually-hidden"> notificación {{ $notificacion->transaccion_id }}</span>
                                     </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-body-secondary py-4">No hay notificaciones con los filtros seleccionados.</td>
+                                <td colspan="8" class="text-center text-body-secondary py-4">No hay notificaciones con los filtros seleccionados.</td>
                             </tr>
                         @endforelse
                     </tbody>

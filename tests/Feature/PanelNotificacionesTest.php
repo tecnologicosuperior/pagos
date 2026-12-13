@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\EnviarEntrega;
+use App\Models\Notificacion;
 use App\Models\User;
 use Database\Factories\EntregaFactory;
 use Database\Factories\NotificacionFactory;
@@ -29,6 +30,50 @@ function usuarioConRol(int $rol): User
         'role_id' => $rol,
         'roles_permitidos' => [$rol],
     ]);
+}
+
+/**
+ * Extrae el HTML de la fila del listado que corresponde a la notificación indicada.
+ */
+function filaDelListado(string $html, int $id): string
+{
+    preg_match('/<tr wire:key="notificacion-' . $id . '"[^>]*>.*?<\/tr>/s', $html, $coincidencia);
+
+    return $coincidencia[0] ?? '';
+}
+
+/**
+ * Extrae el HTML del chip de atención indicado ('todas', 'fallas', 'pendientes' o 'al-dia').
+ */
+function chipDeAtencion(string $html, string $clave): string
+{
+    preg_match('/<button[^>]*wire:key="atencion-' . $clave . '"[^>]*>.*?<\/button>/s', $html, $coincidencia);
+
+    return $coincidencia[0] ?? '';
+}
+
+/**
+ * Crea una notificación por cada nivel de atención: con una entrega fallida, con una pendiente,
+ * con todas entregadas y sin destinos.
+ *
+ * @return array{fallas: Notificacion, pendientes: Notificacion, alDia: Notificacion, sinDestino: Notificacion}
+ */
+function notificacionesPorAtencion(): array
+{
+    $fallas = NotificacionFactory::new()->create(['transaccion_id' => 'PR-FALLA']);
+    EntregaFactory::new()->for($fallas)->fallida()->create(['destino' => 'diplomados']);
+    EntregaFactory::new()->for($fallas)->create(['destino' => 'polisoft', 'estado' => 'Pendiente']);
+
+    $pendientes = NotificacionFactory::new()->create(['transaccion_id' => 'PR-PEND']);
+    EntregaFactory::new()->for($pendientes)->create(['destino' => 'diplomados', 'estado' => 'Pendiente']);
+    EntregaFactory::new()->for($pendientes)->create(['destino' => 'polisoft', 'estado' => 'Entregada']);
+
+    $alDia = NotificacionFactory::new()->create(['transaccion_id' => 'PR-OK']);
+    EntregaFactory::new()->for($alDia)->create(['destino' => 'diplomados', 'estado' => 'Entregada']);
+
+    $sinDestino = NotificacionFactory::new()->create(['transaccion_id' => 'PR-VACIA']);
+
+    return ['fallas' => $fallas, 'pendientes' => $pendientes, 'alDia' => $alDia, 'sinDestino' => $sinDestino];
 }
 
 test('un invitado es redirigido al inicio de sesión desde el listado y el detalle', function () {
@@ -92,6 +137,80 @@ test('el administrador filtra por estado, referencia, transacción y fecha', fun
         ->set('fechaDesde', '')
         ->set('fechaHasta', '2026-01-10')
         ->assertSee('PR-AAA')->assertDontSee('PR-BBB');
+});
+
+test('el administrador filtra las notificaciones por la atención de sus entregas', function () {
+    notificacionesPorAtencion();
+
+    Livewire::actingAs(usuarioConRol(2))
+        ->test('admin::notificaciones')
+        ->assertSee(['PR-FALLA', 'PR-PEND', 'PR-OK', 'PR-VACIA'])
+        ->set('atencion', 'fallas')
+        ->assertSee('PR-FALLA')->assertDontSee('PR-PEND')->assertDontSee('PR-OK')->assertDontSee('PR-VACIA')
+        ->set('atencion', 'pendientes')
+        ->assertSee('PR-PEND')->assertDontSee('PR-FALLA')->assertDontSee('PR-OK')->assertDontSee('PR-VACIA')
+        ->set('atencion', 'al-dia')
+        ->assertSee('PR-OK')->assertDontSee('PR-VACIA')->assertDontSee('PR-FALLA')->assertDontSee('PR-PEND')
+        ->set('atencion', '')
+        ->assertSee(['PR-FALLA', 'PR-PEND', 'PR-OK', 'PR-VACIA'])
+        ->set('atencion', 'desconocida')
+        ->assertSee(['PR-FALLA', 'PR-PEND', 'PR-OK', 'PR-VACIA']);
+});
+
+test('el filtro de atención se combina con los demás filtros y se limpia con ellos', function () {
+    notificacionesPorAtencion();
+
+    Livewire::actingAs(usuarioConRol(2))
+        ->test('admin::notificaciones')
+        ->set('buscar', 'PR-OK')
+        ->set('atencion', 'fallas')
+        ->assertDontSee('PR-FALLA')->assertDontSee('PR-OK')
+        ->call('limpiarFiltros')
+        ->assertSet('atencion', '')
+        ->assertSet('buscar', '')
+        ->assertSee(['PR-FALLA', 'PR-PEND', 'PR-OK', 'PR-VACIA']);
+});
+
+test('los chips de atención muestran su conteo y marcan el filtro activo', function () {
+    notificacionesPorAtencion();
+
+    $componente = Livewire::actingAs(usuarioConRol(2))->test('admin::notificaciones');
+    $html = $componente->html();
+
+    expect(chipDeAtencion($html, 'todas'))->toContain('aria-pressed="true"')->toContain('Todas')->toContain('>4<')
+        ->and(chipDeAtencion($html, 'fallas'))->toContain('aria-pressed="false"')->toContain('Con fallas')->toContain('>1<')
+        ->and(chipDeAtencion($html, 'pendientes'))->toContain('aria-pressed="false"')->toContain('Pendientes')->toContain('>1<')
+        ->and(chipDeAtencion($html, 'al-dia'))->toContain('aria-pressed="false"')->toContain('Al día')->toContain('>1<');
+
+    $html = $componente->set('atencion', 'fallas')->html();
+
+    expect(chipDeAtencion($html, 'fallas'))->toContain('aria-pressed="true"')
+        ->and(chipDeAtencion($html, 'todas'))->toContain('aria-pressed="false"')->toContain('>4<');
+
+    $html = $componente->set('atencion', '')->set('buscar', 'PR-PEND')->html();
+
+    expect(chipDeAtencion($html, 'todas'))->toContain('>1<')
+        ->and(chipDeAtencion($html, 'pendientes'))->toContain('>1<')
+        ->and(chipDeAtencion($html, 'fallas'))->toContain('>0<');
+});
+
+test('cada fila se tiñe y muestra la atención según su peor entrega', function () {
+    $notificaciones = notificacionesPorAtencion();
+
+    $html = Livewire::actingAs(usuarioConRol(2))->test('admin::notificaciones')->html();
+
+    expect(filaDelListado($html, $notificaciones['fallas']->id))
+        ->toContain('table-danger')->toContain('row-accent')->toContain('Con fallas')->toContain('mdi:close-circle-outline')
+        ->not->toContain('table-warning')
+        ->and(filaDelListado($html, $notificaciones['pendientes']->id))
+        ->toContain('table-warning')->toContain('row-accent')->toContain('Pendiente')->toContain('mdi:clock-outline')
+        ->not->toContain('table-danger')
+        ->and(filaDelListado($html, $notificaciones['alDia']->id))
+        ->toContain('Al día')->toContain('mdi:check-circle-outline')
+        ->not->toContain('table-danger')->not->toContain('table-warning')->not->toContain('row-accent')
+        ->and(filaDelListado($html, $notificaciones['sinDestino']->id))
+        ->toContain('Sin destino')
+        ->not->toContain('table-danger')->not->toContain('table-warning')->not->toContain('row-accent');
 });
 
 test('el administrador ve el detalle con el contenido, el evento y las entregas', function () {
