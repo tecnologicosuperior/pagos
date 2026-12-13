@@ -206,11 +206,16 @@ a:hover {
   --bs-link-color: var(--bs-link-hover-color);
 }
 
-/* Iconify: reserve the icon box before the web component loads, to avoid layout shifting */
+/* Iconify: reserve the icon box before the web component loads, to avoid layout shifting.
+   inline-flex centers the inner SVG in that box, and the negative vertical-align lowers the box
+   from the text baseline so the icon lines up with the text next to it (buttons, labels, top bar) */
 iconify-icon {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 1em;
   height: 1em;
+  vertical-align: -0.125em;
 }
 
 /* Icons inside table rows */
