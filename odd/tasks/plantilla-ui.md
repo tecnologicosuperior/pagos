@@ -28,7 +28,7 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - T6 (S1, S5, S6) implementar el diseño 04-filas-contextuales en `/notificaciones` — subagente — a6eb178 (54 tests en verde)
 - T7 (S1, S5, S7) implementar el diseño 02-dos-columnas en `/notificaciones/{id}` — subagente — d8cefc1 (59 tests en verde)
 - T8 (S5, S8-S11) SweetAlert con dispatch, ingreso solo de administrador a /notificaciones, eliminar welcome, reorganizar vistas — subagente — ee407a3 (77 tests en verde)
-- T9 (S5, S12) dejar Administrador como único rol — subagente — pendiente
+- T9 (S5, S12) dejar Administrador como único rol — subagente — 1c6ba64 (80 tests en verde)
 
 ## Bitácora
 
@@ -48,3 +48,4 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - L14: Usuario: "Utiliza swalalert al igual que PoliSoft, con dispatch desde el componente de Livewire al script del componente. Adicionalmente cuando se ingres al software la vista principal ya debe ser /notificaciones. Eliminar el componente de welcome.php. En la carpeta de /admin dejar solo el componente que actualmente es dashboard pero agregando el nombre de guia-estilos.blade.php  y en la raiz de views dejar /notificaciones y /notificacion". Respuestas: componentes de página completa; página + componente con ruta /guia-estilos; roles 1 y 3 no pueden ingresar. Riesgo: item 2 (acceso: el login y el middleware de roles cambian) → verificación independiente.
 - L15: Usuario aprobó instalar sweetalert2 por npm (el paquete sweetalert2/laravel lo cargaba desde cdn.jsdelivr.net). `window.Swal` se define en `resources/js/app.js`; el paquete lo usa en lugar de la CDN. JS compilado: 104 → 182 kB (52 kB gzip).
 - L16: Usuario: "El único roll que tiene el software es administrador, elimina los demás y realiza los ajustes necesarios." Respuestas: conservar solo Administrador (id 2); la base de datos se puede reconstruir. Se canceló la verificación de T8 para verificar T8 y T9 juntos. Riesgo: item 2.
+- L17: T9 en 1c6ba64. El padre actualizó la regla de vistas `.ai/rules/views.md` (único rol; `@auth`/`@guest` en lugar de directivas por rol). La base local debe reconstruirse con `migrate:fresh --seed`.
