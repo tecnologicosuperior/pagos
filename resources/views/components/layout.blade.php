@@ -22,6 +22,28 @@
 		@include('sweetalert2::index')
 
     	<div id="main-wrapper">
+			@auth
+				<header class="topbar">
+					<a href="{{ route('inicio') }}" class="topbar-logo" aria-label="Inicio">
+						<img src="{{ asset(config('app.logo')) }}" alt="{{ config('app.name') }}" class="logo-light">
+						<img src="{{ asset(config('app.logo-inv')) }}" alt="{{ config('app.name') }}" class="logo-dark">
+					</a>
+					<div class="topbar-actions">
+						<span class="topbar-user d-none d-sm-inline">
+							<iconify-icon icon="mdi:account-circle"></iconify-icon> {{ Auth::user()->nombre }}
+						</span>
+						<button type="button" class="btn btn-icon" data-theme-toggle aria-pressed="false" title="Cambiar tema" aria-label="Cambiar tema">
+							<iconify-icon icon="mdi:theme-light-dark"></iconify-icon>
+						</button>
+						<form action="{{ route('logout') }}" method="POST" class="m-0">
+							@csrf
+							<button type="submit" class="btn btn-icon" title="Cerrar sesión" aria-label="Cerrar sesión">
+								<iconify-icon icon="mdi:logout"></iconify-icon>
+							</button>
+						</form>
+					</div>
+				</header>
+			@endauth
 			<div class="content-body">
 				<div class="container-fluid">
 					{{ $slot }}
