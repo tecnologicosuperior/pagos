@@ -1,0 +1,39 @@
+# plantilla-ui
+
+Adaptar el estilo de la plantilla DreamsPOS (`./plantilla`, ignorada en Git) al login, a `/notificaciones` y a `/notificaciones/{id}`,
+portando a `resources/css/app.css` solo el CSS necesario, y portar los componentes de formulario de PoliSoft.
+
+## Especificaciones
+
+- S1: "Revisa esa carpeta, para adaptarla al este proyecto para las vista de /notificaciones y notificacion También el login."
+- S2: "Trata de ajustar los assets solamente los necesarios para tener un proyecto equilibriado." Decisión: portar a mano a `resources/css/app.css` solo los estilos necesarios; sin dependencias nuevas, sin copiar CSS, JS ni fuentes de la plantilla y sin la CDN de Google Fonts.
+- S3: Decisión de layout: "Sí, barra superior simple": logo de la institución, interruptor de tema oscuro y botón de cerrar sesión.
+- S4: "Organiza también los componentes de formulario, PoliSoft los tiene creados, revisa." Decisión: portar `input`, `select`, `textarea` y `check` a `resources/views/components/form/`, adaptados a iconify (`icon="mdi:*"`) y a `form-select`.
+- S5: El comportamiento existente (filtros, paginación, reenvío, POST del login y los tests de `tests/Feature/PanelNotificacionesTest.php`) sigue funcionando.
+- S6: Implementar en el stack real el diseño elegido `design/notificaciones-tabla/04-filas-contextuales.html` ("Filas contextuales"): filas teñidas por la peor entrega (alguna Fallida → peligro; si no, alguna Pendiente → advertencia), columna "Atención" con icono y texto (no solo color) y botones de filtro Todas / Con fallas / Pendientes / Al día que filtran en el servidor, con los tokens de `app.css`; sin copiar el HTML del diseño.
+- S7: Implementar en el stack real el diseño elegido `design/notificacion-detalle/02-dos-columnas.html` ("Dos columnas") para `/notificaciones/{id}`: columna izquierda con resumen y una tarjeta por destino (borde por estado, cifras, respuesta, Reenviar); columna derecha con panel fijo de JSON, pestañas Recibido/Reenviado y copia; una sola columna por debajo de 1100 px. Comentarios del usuario: "Es posible que los destinos siempre sean en inicial mayúscula" y "Lo mismo acá, en todos los lugares donde aparezca." (también el proveedor "paymentez"); solo en lo que se muestra, sin cambiar los valores guardados ni los JSON.
+
+## Tareas
+
+- T1 (S4) componentes de formulario — en línea — ff17ec6
+- T2 (S2, S3) port de CSS a `app.css` y barra superior — en línea — ff17ec6
+- T3 (S1, S4, S5) vista de login — en línea — ff17ec6, 1b99ae8
+- T4 (S1, S4, S5) vistas de notificaciones y notificación — en línea — ff17ec6
+- T5 (S5) tests, pint y build — en línea — ff17ec6 (50 tests en verde, build correcto)
+- T6 (S1, S5, S6) implementar el diseño 04-filas-contextuales en `/notificaciones` — subagente — a6eb178 (54 tests en verde)
+- T7 (S1, S5, S7) implementar el diseño 02-dos-columnas en `/notificaciones/{id}` — subagente — en curso (el encargo del diseño no hace commit)
+
+## Bitácora
+
+- L1: "Revisa esa carpeta, para adaptarla al este proyecto para las vista de /notificaciones y notificacion También el login. Trata de ajustar los assets solamente los necesarios para tener un proyecto equilibriado. Organiza también los componentes de formulario, PoliSoft los tiene creados, revisa."
+- L2: Respuestas del usuario: estilos = portar a mano a `app.css`; layout = barra superior simple; componentes de formulario = input, select, textarea y check.
+- L3: Corte de entrega: ff17ec6 (727+/359-). Se eliminó `stars.css` (solo lo usaba el login). Revisión visual en el navegador pendiente por parte del usuario.
+- L4: Usuario: "utiliza este estilo de login de la plantilla" (captura de signin-2: formulario a la izquierda, ilustración a la derecha). Hecho en 1b99ae8.
+- L5: Usuario: "Será posible re escribir todos los commits a español y de ahora en adelante hacerlo así". Se reescribieron los 8 commits sin publicar de `dev-diego` (respaldo en la rama `respaldo/dev-diego-commits-en`) y se agregó la regla `.ai/rules/commits.md`.
+- L6: Usuario: "Utiliza alguno de estos formatos de tabla para las notificaciones. Crea algunos diseños y muestramelos" (`plantilla/tables-basic.html`). Diseños en `design/notificaciones-tabla/`: 01-cabecera-clara-hover, 02-rayada-compacta, 03-bordeada-primaria y 04-filas-contextuales (sistema de diseño sincronizado en `design/system.md` y `design/system.html`).
+- L7: Encargo de diseño: implementar `design/notificaciones-tabla/04-filas-contextuales.html` (elegido); 01, 02 y 03 quedan como alternativas. Registrado como T6.
+- L8: T6 implementada por el subagente; el padre alineó "Al día" con el diseño: las notificaciones sin entregas (Sin destino) solo aparecen en "Todas" (test en rojo y luego en verde). Claves de los filtros: fallas, pendientes, al-dia. Revisión en el navegador pendiente.
+- L9: Usuario: "Después realiza propuestas ahora para la vista de la notificación". Diseños en `design/notificacion-detalle/` para `/notificaciones/{id}`: 01-tarjetas-apiladas, 02-dos-columnas y 03-linea-de-tiempo (coherentes con 04-filas-contextuales; selector de escenario Con fallas / Pendiente / Al día / Sin destino).
+- L10: Encargo de diseño: implementar `design/notificacion-detalle/02-dos-columnas.html` (elegido); 01 y 03 quedan como alternativas. Los comentarios yfjbza7f y fnm0idfa (inicial mayúscula para destinos y proveedor en todos los lugares donde aparezcan) se aplicaron al diseño. Registrado como T7.
+- L11: Usuario: "Recomiendas versionar design y odd? Además me recomiendas hacer la PR una sola o varias PRs?" → decisiones: ignorar `design/` en Git (`odd/` ya se versionaba, así que se conserva) y entregar en 3 PR encadenadas. Commits reordenados (respaldo en `respaldo/dev-diego-antes-de-prs`): `pr/1-webhooks-paymentez` (5c21d7b, 35 tests) → `pr/2-panel-notificaciones` (6aa9ade, 46 tests) → `dev-diego` (54 tests). Hashes de las tareas actualizados.
+- L12: Usuario: "Si trauce y suma" → este documento se tradujo al español y se suma a la PR 3.
