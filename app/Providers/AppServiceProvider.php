@@ -8,8 +8,6 @@ use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -50,13 +48,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Configuración de pluralización inteligente de Laravel en español
         Pluralizer::useLanguage('spanish');
-
-        // Directivas Blade para roles de usuario
-        Blade::if('estudiante', fn () => Auth::user()?->isEstudiante());
-
-        Blade::if('administrador', fn () => Auth::user()?->isAdministrador());
-
-        Blade::if('colaborador', fn () => Auth::user()?->isColaborador() || Auth::user()?->isAdministrador());
 
         // Macros de la clase Str para formateo de datos
         Str::macro('currency', fn ($price) => '$' . number_format($price, 0));

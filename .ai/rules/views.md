@@ -38,8 +38,8 @@ Maqueta con clases de Bootstrap 5.3. Usa `<iconify-icon icon="mdi:*"></iconify-i
 ## Texto de interfaz en español, sin __()
 Escribe el texto de la interfaz directamente en español en el Blade. No envuelvas cadenas en `__()`; `lang/es/validation.php` cubre solo los mensajes de validación.
 
-## Oculta secciones por rol con las directivas Blade propias
-Oculta secciones según el rol con las directivas `@estudiante`, `@administrador`, `@colaborador`, definidas con `Blade::if` en `AppServiceProvider`.
+## Un único rol: Administrador
+El software tiene un único rol, Administrador (id 2), y las rutas se protegen con el middleware `role:2`. No hay directivas Blade por rol: para mostrar u ocultar secciones según la sesión usa `@auth` y `@guest`.
 
 ## Exporta a Excel con OpenSpout desde el componente
 Genera archivos XLSX desde el componente con `openspout/openspout`, disponible en Composer. Usa `OpenSpout\Writer\XLSX\Writer` y `OpenSpout\Common\Entity\Row`: abre el archivo con `openToFile($ruta)`, agrega cada fila con `addRow(Row::fromValues([...]))` y cierra el escritor con `close()`.

@@ -17,23 +17,6 @@
                     </a>
                     <a onclick="document.querySelector('#logout-form').submit();" class="btn btn-danger">Logout</a>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">@csrf</form>
-                    @if (count(Auth::user()?->roles_permitidos) > 1)
-                        <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                Cambiar Rol
-                            </button>
-                            <ul class="dropdown-menu">
-                                @foreach (Auth::user()?->rolesPermitidos()->filter(fn($role) => $role->id != Auth::user()?->role_id) as $role)
-                                    <li>
-                                        <a href="{{ route('cambiarRole', $role) }}" class="dropdown-item">
-                                            <iconify-icon icon="{{ $role->icon }}" class="m-r-5"></iconify-icon>
-                                            <span>{{ $role->role }}</span>
-                                        </a>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
                     <livewire:swal-button />
                     <a type="button" data-theme-toggle class="btn btn-info text-white d-flex align-items-center f-20" aria-label="{{ __('Toggle dark mode') }}">
                         <iconify-icon class="dark-mode" icon="mdi:lightbulb"></iconify-icon>

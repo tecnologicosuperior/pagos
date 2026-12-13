@@ -42,13 +42,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
-            'roles_permitidos' => 'array',
         ];
-    }
-
-    public function rolesPermitidos()
-    {
-        return Role::whereIn('id', $this->roles_permitidos)->get();
     }
 
     public static function separarNombreCompleto($nombre)
@@ -74,20 +68,11 @@ class User extends Authenticatable
         ];
     }
 
-    // Confirmaciones de rol
-
-    public function isEstudiante(): bool
-    {
-        return $this->role_id === 1;
-    }
-
+    /**
+     * Confirma que el usuario tiene el rol Administrador (2), el único rol con acceso al software.
+     */
     public function isAdministrador(): bool
     {
         return $this->role_id === 2;
-    }
-
-    public function isColaborador(): bool
-    {
-        return $this->role_id === 3 || $this->role_id === 2;
     }
 }

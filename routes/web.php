@@ -12,9 +12,6 @@ Route::post('/webhooks/paymentez', [WebhookController::class, 'paymentez'])->mid
 
 Route::middleware('auth')->group(function () {
 
-    // Cambio de Rol
-    Route::get('/cambiarRole/{rol}', [SessionController::class, 'cambiarRole'])->name('cambiarRole');
-
     // Cierre de Sesión
     Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
 

@@ -10,7 +10,8 @@ use Illuminate\Validation\ValidationException;
 class SessionController extends Controller
 {
     /**
-     * Mensaje para los usuarios cuyo rol no tiene acceso al software (solo ingresa el administrador).
+     * Mensaje para los usuarios cuyo rol no tiene acceso al software. Administrador (2) es el único rol del
+     * seeder; el rechazo se conserva por si una fila de usuarios conserva o recibe otro rol.
      */
     public const SIN_ACCESO = 'Su usuario no tiene acceso a este software.';
 
@@ -95,33 +96,11 @@ class SessionController extends Controller
     }
 
     /**
-     * Proporciona la ruta predeterminada según el rol del usuario. Solo el administrador (rol 2) tiene
-     * acceso al software; para cualquier otro rol devuelve el inicio de sesión, que cierra esa sesión.
+     * Proporciona la ruta predeterminada según el rol del usuario: el listado de notificaciones para el
+     * administrador (rol 2) y, para cualquier otro rol, el inicio de sesión, que cierra esa sesión.
      */
     public static function defaultRoute(int $rol): string
     {
-        return match ($rol) {
-            2 => 'notificaciones.index', // Administrador
-            default => 'login',
-        };
-    }
-
-    /**
-     * Cambia el rol del usuario autenticado entre los roles que este tiene disponibles dentro del array roles_permitidos.
-     * Solo admite roles con acceso al software (administrador) y lleva a la vista principal del nuevo rol.
-     */
-    public function cambiarRole(int $role)
-    {
-        $user = Auth::user();
-
-        if (!in_array($role, $user->roles_permitidos) || $role !== 2) {
-            abort(403, 'Ese rol no tiene acceso a este software.');
-        }
-
-        $user->update([
-            'role_id' => $role,
-        ]);
-
-        return redirect()->route(self::defaultRoute($role))->with('cambioRole', $user->role->role);
+        return $rol === 2 ? 'notificaciones.index' : 'login';
     }
 }

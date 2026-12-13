@@ -40,7 +40,6 @@ test('el layout muestra la barra superior solo con sesión iniciada', function (
         'documento' => '2001',
         'password' => 'password',
         'role_id' => 2,
-        'roles_permitidos' => [2],
     ]);
 
     $this->actingAs($administrador)->get(route('notificaciones.index'))

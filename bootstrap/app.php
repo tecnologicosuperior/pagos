@@ -33,8 +33,6 @@ return Application::configure(basePath: dirname(__DIR__))
         )->render(function (HttpException $e, $request) {
 
             if ($e->getStatusCode() === 403 && Auth::check()) {
-                $request->session()->reflash('cambioRole');
-
                 return redirect()->route(
                     SessionController::defaultRoute(Auth::user()->role_id)
                 )->with('403', $e->getMessage() ?? 'No tienes permisos para acceder a la página anterior.');

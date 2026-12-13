@@ -2,6 +2,7 @@
 
 use App\Jobs\EnviarEntrega;
 use App\Models\Notificacion;
+use App\Models\Role;
 use App\Models\User;
 use Database\Factories\EntregaFactory;
 use Database\Factories\NotificacionFactory;
@@ -18,7 +19,7 @@ beforeEach(function () {
 });
 
 /**
- * Crea un usuario activo con el rol indicado (1 usuario, 2 administrador, 3 colaborador).
+ * Crea un usuario activo con el rol indicado (2 administrador, el único rol del seeder).
  */
 function usuarioConRol(int $rol): User
 {
@@ -28,8 +29,18 @@ function usuarioConRol(int $rol): User
         'documento' => "100{$rol}",
         'password' => 'password',
         'role_id' => $rol,
-        'roles_permitidos' => [$rol],
     ]);
+}
+
+/**
+ * Crea un usuario con un rol distinto de Administrador. Ese rol no existe en el seeder: simula una fila
+ * heredada o un rol agregado a mano, para comprobar que el panel lo rechaza de forma defensiva.
+ */
+function usuarioConRolAjeno(): User
+{
+    Role::forceCreate(['id' => 9, 'role' => 'Sin acceso', 'icon' => 'mdi:account-off']);
+
+    return usuarioConRol(9);
 }
 
 /**
@@ -83,22 +94,22 @@ test('un invitado es redirigido al inicio de sesión desde el listado y el detal
     $this->get(route('notificaciones.show', $notificacion))->assertRedirect(route('login'));
 });
 
-test('un usuario sin rol administrador con sesión iniciada es desconectado al entrar al listado o al detalle', function (int $rol, string $ruta) {
+test('un usuario sin rol administrador con sesión iniciada es desconectado al entrar al listado o al detalle', function (string $ruta) {
     $notificacion = NotificacionFactory::new()->create();
     $url = $ruta === 'notificaciones.index' ? route($ruta) : route($ruta, $notificacion);
 
-    $this->actingAs(usuarioConRol($rol))
+    $this->actingAs(usuarioConRolAjeno())
         ->get($url)
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
     $this->get(route('login'))->assertOk()->assertSee('Su usuario no tiene acceso a este software.');
-})->with([1, 3])->with(['notificaciones.index', 'notificaciones.show']);
+})->with(['notificaciones.index', 'notificaciones.show']);
 
-test('un usuario sin rol administrador o un invitado no puede reenviar una entrega', function (?int $rol) {
+test('un usuario sin rol administrador o un invitado no puede reenviar una entrega', function (bool $conSesion) {
     $entrega = EntregaFactory::new()->fallida()->create();
-    $componente = $rol === null ? Livewire::test('notificacion', ['notificacion' => $entrega->notificacion])
-        : Livewire::actingAs(usuarioConRol($rol))->test('notificacion', ['notificacion' => $entrega->notificacion]);
+    $componente = $conSesion ? Livewire::actingAs(usuarioConRolAjeno())->test('notificacion', ['notificacion' => $entrega->notificacion])
+        : Livewire::test('notificacion', ['notificacion' => $entrega->notificacion]);
 
     $componente->call('confirmarReenvio', $entrega->id)->assertDispatched('errorAuth')->assertNotDispatched('confirmarReenvio');
     $componente->call('reenviar', $entrega->id)->assertDispatched('errorAuth')->assertNotDispatched('reenvioProgramado');
@@ -106,7 +117,7 @@ test('un usuario sin rol administrador o un invitado no puede reenviar una entre
     Queue::assertNothingPushed();
     $actual = $entrega->fresh();
     expect($actual->estado)->toBe('Fallida')->and($actual->intentos)->toBe(5);
-})->with([null, 1, 3]);
+})->with(['invitado' => [false], 'rol distinto de administrador' => [true]]);
 
 test('el administrador ve las notificaciones con el estado de sus entregas', function () {
     $notificacion = NotificacionFactory::new()->create(['transaccion_id' => 'PR-7001', 'referencia' => '1-Inscripcion-7']);

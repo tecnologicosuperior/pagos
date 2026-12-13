@@ -33,7 +33,6 @@ class DatabaseSeeder extends Seeder
             'sexo' => 'Masculino',
             'foto' => '/images/na.png',
             'role_id' => 2,
-            'roles_permitidos' => [1, 2, 3],
         ]);
     }
 }

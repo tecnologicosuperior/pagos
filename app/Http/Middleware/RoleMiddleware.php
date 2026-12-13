@@ -11,15 +11,15 @@ use Symfony\Component\HttpFoundation\Response;
 class RoleMiddleware
 {
     /**
-     * Verifica la sesión activa y el rol actual del usuario. Como solo el administrador tiene acceso
-     * al software, una sesión sin rol administrador que no cumple el rol se cierra y vuelve al inicio
-     * de sesión con el motivo, en lugar de redirigirla a una vista que tampoco podría abrir.
+     * Verifica la sesión activa y que el rol del usuario sea uno de los indicados (role:2, Administrador,
+     * el único rol del software). Una sesión con otro rol se cierra y vuelve al inicio de sesión con el
+     * motivo, en lugar de redirigirla a una vista que tampoco podría abrir.
      *
      * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (Auth::check() && (in_array(Auth::user()?->role_id, $roles) || Auth::user()?->isAdministrador())) {
+        if (Auth::check() && in_array((string) Auth::user()->role_id, $roles, true)) {
             return $next($request);
         }
 
