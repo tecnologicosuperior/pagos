@@ -16,6 +16,7 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - S9: "Adicionalmente cuando se ingres al software la vista principal ya debe ser /notificaciones". Decisión: solo el administrador (rol 2) puede ingresar; los roles Estudiante (1) y Colaborador (3) son rechazados en el login con un mensaje. Se eliminan `/inicio` y `SampleController`.
 - S10: "Eliminar el componente de welcome.php".
 - S11: "En la carpeta de /admin dejar solo el componente que actualmente es dashboard pero agregando el nombre de guia-estilos.blade.php  y en la raiz de views dejar /notificaciones y /notificacion". Decisiones: `admin/` queda con `guia-estilos.blade.php` (el actual dashboard) y `admin/⚡guia-estilos`, con la ruta `/dashboard` renombrada a `/guia-estilos`; `/notificaciones` y `/notificacion` pasan a ser componentes Livewire de página completa en `resources/views/⚡notificaciones` y `resources/views/⚡notificacion` (`Route::livewire`), y se eliminan `panel-notificacion(es).blade.php` y `PanelController`.
+- S12: "El único roll que tiene el software es administrador, elimina los demás y realiza los ajustes necesarios." Decisiones: se conserva el concepto de rol con un único registro, Administrador (id 2), y el middleware `role:2`; se eliminan los roles Usuario (1) y Colaborador (3), `cambiarRole`, `roles_permitidos`, las directivas `@estudiante`/`@colaborador` y los métodos ligados a esos roles. La base de datos se puede reconstruir: se editan las migraciones y el seeder base (`migrate:fresh --seed`), sin migración nueva.
 
 ## Tareas
 
@@ -26,7 +27,8 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - T5 (S5) tests, pint y build — en línea — ff17ec6 (50 tests en verde, build correcto)
 - T6 (S1, S5, S6) implementar el diseño 04-filas-contextuales en `/notificaciones` — subagente — a6eb178 (54 tests en verde)
 - T7 (S1, S5, S7) implementar el diseño 02-dos-columnas en `/notificaciones/{id}` — subagente — d8cefc1 (59 tests en verde)
-- T8 (S5, S8-S11) SweetAlert con dispatch, ingreso solo de administrador a /notificaciones, eliminar welcome, reorganizar vistas — subagente — pendiente
+- T8 (S5, S8-S11) SweetAlert con dispatch, ingreso solo de administrador a /notificaciones, eliminar welcome, reorganizar vistas — subagente — ee407a3 (77 tests en verde)
+- T9 (S5, S12) dejar Administrador como único rol — subagente — pendiente
 
 ## Bitácora
 
@@ -44,3 +46,5 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - L12: Usuario: "Si trauce y suma" → este documento se tradujo al español y se suma a la PR 3.
 - L13: T7 implementada por el subagente: dos columnas, panel JSON fijo con pestañas y copia, inicial mayúscula para proveedor y destinos en detalle y listado (solo en pantalla). La lógica de atención se unificó en `Notificacion::formatearAtencion()`. El padre corrigió el trato a usted ("Revise la respuesta y reenvíe."). Revisión en el navegador pendiente.
 - L14: Usuario: "Utiliza swalalert al igual que PoliSoft, con dispatch desde el componente de Livewire al script del componente. Adicionalmente cuando se ingres al software la vista principal ya debe ser /notificaciones. Eliminar el componente de welcome.php. En la carpeta de /admin dejar solo el componente que actualmente es dashboard pero agregando el nombre de guia-estilos.blade.php  y en la raiz de views dejar /notificaciones y /notificacion". Respuestas: componentes de página completa; página + componente con ruta /guia-estilos; roles 1 y 3 no pueden ingresar. Riesgo: item 2 (acceso: el login y el middleware de roles cambian) → verificación independiente.
+- L15: Usuario aprobó instalar sweetalert2 por npm (el paquete sweetalert2/laravel lo cargaba desde cdn.jsdelivr.net). `window.Swal` se define en `resources/js/app.js`; el paquete lo usa en lugar de la CDN. JS compilado: 104 → 182 kB (52 kB gzip).
+- L16: Usuario: "El único roll que tiene el software es administrador, elimina los demás y realiza los ajustes necesarios." Respuestas: conservar solo Administrador (id 2); la base de datos se puede reconstruir. Se canceló la verificación de T8 para verificar T8 y T9 juntos. Riesgo: item 2.
