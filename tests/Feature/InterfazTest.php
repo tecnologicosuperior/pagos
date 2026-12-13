@@ -16,7 +16,9 @@ test('el inicio de sesión muestra el formulario con los componentes x-form', fu
         ->assertSee('name="email"', false)
         ->assertSee('name="password"', false)
         ->assertSee('name="remember"', false)
-        ->assertSee('icon="mdi:at"', false)
+        ->assertSee('icon="mdi:email-outline"', false)
+        ->assertSee('class="login-ilustracion"', false)
+        ->assertSee('style="fill: var(--bs-primary)"', false)
         ->assertDontSee('stars');
 });
 

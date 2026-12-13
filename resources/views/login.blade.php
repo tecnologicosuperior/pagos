@@ -17,43 +17,52 @@
 
 	</head>
 
-	<body class="login-page">
+	<body>
 
 		<main class="login-wrapper">
-			<div class="login-content">
-				<div class="login-logo">
-					<img src="{{ asset(config('app.logo')) }}" alt="{{ config('app.name') }}" class="logo-light">
-					<img src="{{ asset(config('app.logo-inv')) }}" alt="{{ config('app.name') }}" class="logo-dark">
+			<section class="login-content">
+				<div class="login-userset">
+					<div class="login-logo">
+						<img src="{{ asset(config('app.logo')) }}" alt="{{ config('app.name') }}" class="logo-light">
+						<img src="{{ asset(config('app.logo-inv')) }}" alt="{{ config('app.name') }}" class="logo-dark">
+					</div>
+
+					<div class="login-userheading">
+						<h3>Iniciar sesión</h3>
+						<h4>Ingrese al panel de {{ config('app.name') }} con su correo y contraseña.</h4>
+					</div>
+
+					<form action="{{ route('login') }}" method="POST" novalidate x-data="{ type: 'password' }">
+						@csrf
+						@error('status')
+							<div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+								<iconify-icon icon="mdi:alert-octagon-outline" class="f-20"></iconify-icon>
+								<span>{{ $message }}</span>
+							</div>
+						@enderror
+
+						<x-form.input type="email" label="Correo electrónico" field="email" placeholder="ejemplo@mail.com"
+							value="{{ old('email') }}" required autocomplete="email" @class(['border-end-0', 'is-invalid' => $errors->has('status')])>
+							<span class="input-group-text border-start-0"><iconify-icon icon="mdi:email-outline"></iconify-icon></span>
+						</x-form.input>
+
+						<x-form.input type="password" label="Contraseña" field="password" placeholder="************"
+							x-bind:type="type" required autocomplete="current-password" @class(['input-password', 'is-invalid' => $errors->has('status')])>
+							<button class="toggle-password hint" type="button" @click="type = type === 'password' ? 'text' : 'password'" title="Mostrar contraseña" aria-label="Mostrar contraseña"></button>
+						</x-form.input>
+
+						<x-form.check field="remember" :error="false">Recuérdame</x-form.check>
+
+						<button type="submit" class="btn btn-primary btn-login" @click="type = 'password'">Iniciar sesión</button>
+					</form>
+
+					<p class="login-copyright">Copyright © {{ date('Y') }} {{ config('institucion.nombre') }}</p>
 				</div>
+			</section>
 
-				<div class="login-userheading">
-					<h3>Iniciar sesión</h3>
-					<h4>Ingrese con su correo y contraseña para acceder a {{ config('app.name') }}.</h4>
-				</div>
-
-				<form action="{{ route('login') }}" method="POST" novalidate x-data="{ type: 'password' }">
-					@csrf
-					@error('status')
-						<div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
-							<iconify-icon icon="mdi:alert-octagon-outline" class="f-20"></iconify-icon>
-							<span>{{ $message }}</span>
-						</div>
-					@enderror
-
-					<x-form.input type="email" label="Correo*" field="email" icon="mdi:at" placeholder="ejemplo@mail.com"
-						value="{{ old('email') }}" required autocomplete="email" @class(['is-invalid' => $errors->has('status')]) />
-
-					<x-form.input type="password" label="Contraseña*" field="password" icon="mdi:lock" placeholder="************"
-						x-bind:type="type" required autocomplete="current-password" @class(['input-password', 'is-invalid' => $errors->has('status')])>
-						<button class="toggle-password hint" type="button" @click="type = type === 'password' ? 'text' : 'password'" title="Mostrar contraseña" aria-label="Mostrar contraseña"></button>
-					</x-form.input>
-
-					<x-form.check field="remember" :error="false">Recuérdame</x-form.check>
-
-					<button type="submit" class="btn btn-primary w-100 m-t-10" @click="type = 'password'">Iniciar sesión</button>
-				</form>
-			</div>
-			<p class="login-copyright">© {{ date('Y') }} {{ config('institucion.nombre') }}</p>
+			<aside class="login-img">
+				<x-login-ilustracion />
+			</aside>
 		</main>
 
         @livewireScripts
