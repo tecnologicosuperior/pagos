@@ -124,28 +124,6 @@ new class extends Component
         };
     }
 
-    /**
-     * Clave de atención de una notificación según su peor entrega.
-     */
-    private function atencionDe(Notificacion $notificacion): string
-    {
-        $estados = [];
-
-        foreach ($notificacion->entregas as $entrega) {
-            $estados[] = $entrega->estado;
-        }
-
-        if (in_array('Fallida', $estados)) {
-            return 'fallas';
-        }
-
-        if (in_array('Pendiente', $estados)) {
-            return 'pendientes';
-        }
-
-        return $estados === [] ? 'sin-destino' : 'al-dia';
-    }
-
     public function render()
     {
         $notificaciones = $this->filtrarPorAtencion($this->consultaFiltrada(), $this->atencion)
@@ -162,7 +140,7 @@ new class extends Component
         $atenciones = [];
 
         foreach ($notificaciones as $notificacion) {
-            $atenciones[$notificacion->id] = self::ATENCION_FILA[$this->atencionDe($notificacion)];
+            $atenciones[$notificacion->id] = self::ATENCION_FILA[$notificacion->formatearAtencion()];
         }
 
         return $this->view([

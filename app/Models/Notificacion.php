@@ -35,6 +35,26 @@ class Notificacion extends Model
     }
 
     /**
+     * Clave de atención según la peor entrega: 'fallas' si alguna falló, 'pendientes' si alguna sigue
+     * pendiente, 'al-dia' si todas se entregaron y 'sin-destino' si no tiene entregas.
+     */
+    public function formatearAtencion(): string
+    {
+        $estados = [];
+
+        foreach ($this->entregas as $entrega) {
+            $estados[] = $entrega->estado;
+        }
+
+        return match (true) {
+            in_array('Fallida', $estados) => 'fallas',
+            in_array('Pendiente', $estados) => 'pendientes',
+            $estados === [] => 'sin-destino',
+            default => 'al-dia',
+        };
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

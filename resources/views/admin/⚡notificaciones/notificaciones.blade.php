@@ -79,7 +79,7 @@
                                     </span>
                                 </td>
                                 <td class="text-nowrap">{{ $notificacion->created_at?->format('Y-m-d H:i:s') }}</td>
-                                <td>{{ $notificacion->proveedor }}</td>
+                                <td>{{ Str::ucfirst($notificacion->proveedor) }}</td>
                                 <th scope="row" class="fw-semibold">{{ $notificacion->transaccion_id }}</th>
                                 <td>{{ $notificacion->referencia ?? '—' }}</td>
                                 <td>{{ $notificacion->estado }}</td>
@@ -95,7 +95,7 @@
                                                 @isset($iconosEntrega[$entrega->estado])
                                                     <iconify-icon icon="{{ $iconosEntrega[$entrega->estado] }}" aria-hidden="true"></iconify-icon>
                                                 @endisset
-                                                {{ $entrega->destino }}: {{ $entrega->estado }}
+                                                {{ Str::ucfirst($entrega->destino) }}: {{ $entrega->estado }}
                                             </span>
                                         @empty
                                             <span class="small text-body-secondary">Sin destino</span>
