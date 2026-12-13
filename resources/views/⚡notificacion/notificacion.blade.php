@@ -1,4 +1,4 @@
-<div>
+<div class="mt-3">
     <div class="page-header">
         <div class="page-title">
             <h4>Notificación {{ $notificacion->transaccion_id }}</h4>
@@ -125,9 +125,8 @@
                                     <iconify-icon icon="{{ $estadoEntrega['icono'] }}" aria-hidden="true"></iconify-icon>{{ $entrega->estado }}
                                 </span>
                             </div>
-                            <x-button target="reenviar({{ $entrega->id }})" color="outline-warning" size="16px" class="btn-sm text-nowrap btn-reenviar"
-                                wire:click="reenviar({{ $entrega->id }})"
-                                wire:confirm="¿Reenviar el evento a {{ Str::ucfirst($entrega->destino) }}? La entrega volverá a Pendiente con cero intentos.">
+                            <x-button target="confirmarReenvio({{ $entrega->id }}), reenviar({{ $entrega->id }})" color="outline-warning" size="16px" class="btn-sm text-nowrap btn-reenviar"
+                                wire:click="confirmarReenvio({{ $entrega->id }})">
                                 <iconify-icon icon="mdi:send"></iconify-icon> Reenviar<span class="visually-hidden"> el evento a {{ Str::ucfirst($entrega->destino) }}</span>
                             </x-button>
                         </div>

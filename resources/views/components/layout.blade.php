@@ -24,7 +24,7 @@
     	<div id="main-wrapper">
 			@auth
 				<header class="topbar">
-					<a href="{{ route('inicio') }}" class="topbar-logo" aria-label="Inicio">
+					<a href="{{ route('notificaciones.index') }}" class="topbar-logo" aria-label="Notificaciones">
 						<img src="{{ asset(config('app.logo')) }}" alt="{{ config('app.name') }}" class="logo-light">
 						<img src="{{ asset(config('app.logo-inv')) }}" alt="{{ config('app.name') }}" class="logo-dark">
 					</a>

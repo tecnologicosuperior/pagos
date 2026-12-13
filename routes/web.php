@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\PanelController;
-use App\Http\Controllers\SampleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -20,15 +18,13 @@ Route::middleware('auth')->group(function () {
     // Cierre de Sesión
     Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
 
-    // Vista Default
-    Route::get('/inicio', [SampleController::class, 'inicio'])->name('inicio');
-
-    // Dashboard
+    // Administrador
     Route::middleware('role:2')->group(function () {
-        Route::get('/dashboard', [SampleController::class, 'dashboard'])->name('dashboard');
+        // Panel de notificaciones de pago (vista principal)
+        Route::livewire('/notificaciones', 'notificaciones')->name('notificaciones.index');
+        Route::livewire('/notificaciones/{notificacion}', 'notificacion')->name('notificaciones.show');
 
-        // Panel de notificaciones de pago
-        Route::get('/notificaciones', [PanelController::class, 'notificaciones'])->name('notificaciones.index');
-        Route::get('/notificaciones/{notificacion}', [PanelController::class, 'notificacion'])->name('notificaciones.show');
+        // Guía de estilos
+        Route::view('/guia-estilos', 'admin.guia-estilos')->name('guia-estilos');
     });
 });

@@ -7,7 +7,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Listado paginado de las notificaciones recibidas con el estado de sus entregas,
+ * Página principal: listado paginado de las notificaciones recibidas con el estado de sus entregas,
  * filtrable por estado, referencia o transacción, rango de fechas y atención de las entregas.
  */
 new class extends Component
@@ -151,6 +151,6 @@ new class extends Component
             'conteos' => $conteos,
             'atenciones' => $atenciones,
             'iconosEntrega' => self::ICONOS_ENTREGA,
-        ]);
+        ])->title('Notificaciones');
     }
 };

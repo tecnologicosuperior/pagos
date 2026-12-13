@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\EnviarEntrega;
+use App\Models\Entrega;
 use App\Models\Notificacion;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -8,16 +9,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use SweetAlert2\Laravel\Traits\WithSweetAlert;
 
 /**
  * Detalle de una notificación con su contenido original, el evento normalizado
  * y sus entregas, con la opción de reenviar manualmente cada entrega.
+ * Los avisos se emiten con dispatch y los muestra con SweetAlert2 el script notificacion.js.
  */
 new class extends Component
 {
-    use WithSweetAlert;
-
     /**
      * Presentación de la atención de la notificación según su peor entrega.
      *
@@ -60,21 +59,36 @@ new class extends Component
     public Notificacion $notificacion;
 
     /**
+     * Pide al script del componente confirmar el reenvío de la entrega antes de ejecutarlo.
+     */
+    public function confirmarReenvio(int $entregaId): void
+    {
+        try {
+            $entrega = $this->entregaPropia($entregaId);
+
+            if ($entrega === null) {
+                return;
+            }
+
+            $this->dispatch('confirmarReenvio',
+                entrega: $entrega->id,
+                texto: '¿Reenviar el evento a ' . Str::ucfirst($entrega->destino) . '? La entrega volverá a Pendiente con cero intentos.',
+            );
+        } catch (AuthorizationException) {
+            $this->dispatch('errorAuth');
+        }
+    }
+
+    /**
      * Reinicia la entrega a Pendiente con cero intentos y vuelve a programar su envío.
      * Conserva el último código y respuesta como historial hasta el siguiente intento.
      */
     public function reenviar(int $entregaId): void
     {
         try {
-            if (!Auth::user()?->isAdministrador()) {
-                throw new AuthorizationException('Solo un administrador puede reenviar entregas.');
-            }
-
-            $entrega = $this->notificacion->entregas()->find($entregaId);
+            $entrega = $this->entregaPropia($entregaId);
 
             if ($entrega === null) {
-                $this->swalToastError(['title' => 'La entrega no pertenece a esta notificación.']);
-
                 return;
             }
 
@@ -86,10 +100,31 @@ new class extends Component
 
             EnviarEntrega::dispatch($entrega);
 
-            $this->swalToastSuccess(['title' => 'Reenvío a ' . Str::ucfirst($entrega->destino) . ' programado.']);
+            $this->dispatch('reenvioProgramado', titulo: 'Reenvío a ' . Str::ucfirst($entrega->destino) . ' programado.');
         } catch (AuthorizationException) {
             $this->dispatch('errorAuth');
         }
+    }
+
+    /**
+     * Busca la entrega dentro de esta notificación tras comprobar que el usuario es administrador.
+     * Si no pertenece a la notificación, emite errorTransaction y devuelve null.
+     *
+     * @throws AuthorizationException
+     */
+    private function entregaPropia(int $entregaId): ?Entrega
+    {
+        if (!Auth::user()?->isAdministrador()) {
+            throw new AuthorizationException('Solo un administrador puede reenviar entregas.');
+        }
+
+        $entrega = $this->notificacion->entregas()->find($entregaId);
+
+        if ($entrega === null) {
+            $this->dispatch('errorTransaction', title: 'La entrega no pertenece a esta notificación.');
+        }
+
+        return $entrega;
     }
 
     /**
@@ -173,6 +208,6 @@ new class extends Component
             'evento' => $evento,
             'tamanoContenido' => $this->tamano($contenido),
             'tamanoEvento' => $this->tamano($evento),
-        ]);
+        ])->title('Notificación ' . $this->notificacion->transaccion_id);
     }
 };

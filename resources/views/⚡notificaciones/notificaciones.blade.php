@@ -1,12 +1,9 @@
-<div>
+<div class="mt-3">
     <div class="page-header">
         <div class="page-title">
             <h4>Notificaciones de pago</h4>
             <h6>Eventos recibidos de los proveedores y estado de sus entregas</h6>
         </div>
-        <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">
-            <iconify-icon icon="mdi:arrow-left"></iconify-icon> Volver
-        </a>
     </div>
 
     <div class="card m-b-40">

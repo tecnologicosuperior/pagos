@@ -10,13 +10,22 @@ use Illuminate\Validation\ValidationException;
 class SessionController extends Controller
 {
     /**
-     * Revisa si se encuentra una sección activa, en tal caso, redirige a su vista predeterminada según el rol,
-     * de lo contrario, carga la página de inicio de sesión.
+     * Mensaje para los usuarios cuyo rol no tiene acceso al software (solo ingresa el administrador).
      */
-    public function index()
+    public const SIN_ACCESO = 'Su usuario no tiene acceso a este software.';
+
+    /**
+     * Revisa si se encuentra una sección activa, en tal caso, redirige a su vista predeterminada según el rol,
+     * de lo contrario, carga la página de inicio de sesión. Una sesión sin rol administrador se cierra.
+     */
+    public function index(Request $request)
     {
         if (Auth::check()) {
-            return redirect()->route($this->defaultRoute(Auth::user()?->role_id));
+            if (!Auth::user()->isAdministrador()) {
+                return self::rechazarSinAcceso($request);
+            }
+
+            return redirect()->route($this->defaultRoute(Auth::user()->role_id));
         }
 
         return view('login');
@@ -41,6 +50,14 @@ class SessionController extends Controller
             ]);
         }
 
+        if (!Auth::user()->isAdministrador()) {
+            self::cerrarSesion($request);
+
+            throw ValidationException::withMessages([
+                'status' => self::SIN_ACCESO,
+            ]);
+        }
+
         return redirect()->route($this->defaultRoute(Auth::user()?->role_id))
             ->with('success', '¡Bienvenid' . (request()->user()->sexo == 'Femenino' ? 'a ' : 'o ') . request()->user()->nombre . '!');
     }
@@ -50,53 +67,61 @@ class SessionController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
-
-        $request->session()->invalidate();
-
-        $request->session()->regenerateToken();
+        self::cerrarSesion($request);
 
         return redirect()->route('login');
     }
 
     /**
-     * Proporciona la ruta predeterminada según el rol del usuario.
+     * Cierra la sesión de un usuario sin rol administrador y lo lleva al inicio de sesión con el motivo.
      */
-    public static function defaultRoute(int $rol)
+    public static function rechazarSinAcceso(Request $request): RedirectResponse
     {
-        switch ($rol) {
-            case 1: // Estudiante
-                $route = 'inicio';
-                break;
-            case 2: // Admin
-                $route = 'dashboard';
-                break;
-            case 3: // Colaborador
-                $route = 'inicio';
-                break;
-            default:
-                abort(403);
-                break;
-        }
+        self::cerrarSesion($request);
 
-        return $route;
+        return redirect()->route('login')->withErrors(['status' => self::SIN_ACCESO]);
+    }
+
+    /**
+     * Cierra la sesión activa e invalida los tokens CSRF y de sesión.
+     */
+    private static function cerrarSesion(Request $request): void
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+    }
+
+    /**
+     * Proporciona la ruta predeterminada según el rol del usuario. Solo el administrador (rol 2) tiene
+     * acceso al software; para cualquier otro rol devuelve el inicio de sesión, que cierra esa sesión.
+     */
+    public static function defaultRoute(int $rol): string
+    {
+        return match ($rol) {
+            2 => 'notificaciones.index', // Administrador
+            default => 'login',
+        };
     }
 
     /**
      * Cambia el rol del usuario autenticado entre los roles que este tiene disponibles dentro del array roles_permitidos.
+     * Solo admite roles con acceso al software (administrador) y lleva a la vista principal del nuevo rol.
      */
     public function cambiarRole(int $role)
     {
         $user = Auth::user();
 
-        if (!in_array($role, $user->roles_permitidos)) {
-            abort(403);
+        if (!in_array($role, $user->roles_permitidos) || $role !== 2) {
+            abort(403, 'Ese rol no tiene acceso a este software.');
         }
 
         $user->update([
             'role_id' => $role,
         ]);
 
-        return redirect()->back()->with('cambioRole', $user->role->role);
+        return redirect()->route(self::defaultRoute($role))->with('cambioRole', $user->role->role);
     }
 }

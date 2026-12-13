@@ -83,20 +83,25 @@ test('un invitado es redirigido al inicio de sesión desde el listado y el detal
     $this->get(route('notificaciones.show', $notificacion))->assertRedirect(route('login'));
 });
 
-test('un usuario sin rol administrador no accede al listado ni al detalle', function (int $rol) {
+test('un usuario sin rol administrador con sesión iniciada es desconectado al entrar al listado o al detalle', function (int $rol, string $ruta) {
     $notificacion = NotificacionFactory::new()->create();
-    $usuario = usuarioConRol($rol);
+    $url = $ruta === 'notificaciones.index' ? route($ruta) : route($ruta, $notificacion);
 
-    $this->actingAs($usuario)->get(route('notificaciones.index'))->assertRedirect(route('inicio'));
-    $this->actingAs($usuario)->get(route('notificaciones.show', $notificacion))->assertRedirect(route('inicio'));
-})->with([1, 3]);
+    $this->actingAs(usuarioConRol($rol))
+        ->get($url)
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    $this->get(route('login'))->assertOk()->assertSee('Su usuario no tiene acceso a este software.');
+})->with([1, 3])->with(['notificaciones.index', 'notificaciones.show']);
 
 test('un usuario sin rol administrador o un invitado no puede reenviar una entrega', function (?int $rol) {
     $entrega = EntregaFactory::new()->fallida()->create();
-    $componente = $rol === null ? Livewire::test('admin::notificacion', ['notificacion' => $entrega->notificacion])
-        : Livewire::actingAs(usuarioConRol($rol))->test('admin::notificacion', ['notificacion' => $entrega->notificacion]);
+    $componente = $rol === null ? Livewire::test('notificacion', ['notificacion' => $entrega->notificacion])
+        : Livewire::actingAs(usuarioConRol($rol))->test('notificacion', ['notificacion' => $entrega->notificacion]);
 
-    $componente->call('reenviar', $entrega->id)->assertDispatched('errorAuth');
+    $componente->call('confirmarReenvio', $entrega->id)->assertDispatched('errorAuth')->assertNotDispatched('confirmarReenvio');
+    $componente->call('reenviar', $entrega->id)->assertDispatched('errorAuth')->assertNotDispatched('reenvioProgramado');
 
     Queue::assertNothingPushed();
     $actual = $entrega->fresh();
@@ -110,11 +115,18 @@ test('el administrador ve las notificaciones con el estado de sus entregas', fun
     $this->actingAs(usuarioConRol(2))
         ->get(route('notificaciones.index'))
         ->assertOk()
-        ->assertSeeLivewire('admin::notificaciones')
+        ->assertSeeLivewire('notificaciones')
+        ->assertSee('<title>Notificaciones | ' . config('app.name') . '</title>', false)
         ->assertSee('PR-7001')
         ->assertSee('1-Inscripcion-7')
         ->assertSee('Diplomados')
         ->assertSee('Entregada');
+});
+
+test('el detalle de una notificación inexistente responde 404', function () {
+    $this->actingAs(usuarioConRol(2))
+        ->get('/notificaciones/999999')
+        ->assertNotFound();
 });
 
 test('el listado muestra el proveedor y los destinos con inicial mayúscula', function () {
@@ -122,7 +134,7 @@ test('el listado muestra el proveedor y los destinos con inicial mayúscula', fu
     EntregaFactory::new()->for($notificacion)->create(['destino' => 'diplomados', 'estado' => 'Entregada']);
     EntregaFactory::new()->for($notificacion)->fallida()->create(['destino' => 'polisoft']);
 
-    $fila = filaDelListado(Livewire::actingAs(usuarioConRol(2))->test('admin::notificaciones')->html(), $notificacion->id);
+    $fila = filaDelListado(Livewire::actingAs(usuarioConRol(2))->test('notificaciones')->html(), $notificacion->id);
 
     expect($fila)->toContain('>Paymentez<')
         ->toContain('Diplomados: Entregada')
@@ -137,7 +149,7 @@ test('el administrador filtra por estado, referencia, transacción y fecha', fun
     NotificacionFactory::new()->create(['transaccion_id' => 'PR-BBB', 'referencia' => '9-Ref-Beta', 'estado' => 'Rechazado', 'created_at' => '2026-02-20 10:00:00']);
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificaciones')
+        ->test('notificaciones')
         ->assertSee('PR-AAA')->assertSee('PR-BBB')
         ->set('estado', 'Rechazado')
         ->assertSee('PR-BBB')->assertDontSee('PR-AAA')
@@ -158,7 +170,7 @@ test('el administrador filtra las notificaciones por la atención de sus entrega
     notificacionesPorAtencion();
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificaciones')
+        ->test('notificaciones')
         ->assertSee(['PR-FALLA', 'PR-PEND', 'PR-OK', 'PR-VACIA'])
         ->set('atencion', 'fallas')
         ->assertSee('PR-FALLA')->assertDontSee('PR-PEND')->assertDontSee('PR-OK')->assertDontSee('PR-VACIA')
@@ -176,7 +188,7 @@ test('el filtro de atención se combina con los demás filtros y se limpia con e
     notificacionesPorAtencion();
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificaciones')
+        ->test('notificaciones')
         ->set('buscar', 'PR-OK')
         ->set('atencion', 'fallas')
         ->assertDontSee('PR-FALLA')->assertDontSee('PR-OK')
@@ -189,7 +201,7 @@ test('el filtro de atención se combina con los demás filtros y se limpia con e
 test('los chips de atención muestran su conteo y marcan el filtro activo', function () {
     notificacionesPorAtencion();
 
-    $componente = Livewire::actingAs(usuarioConRol(2))->test('admin::notificaciones');
+    $componente = Livewire::actingAs(usuarioConRol(2))->test('notificaciones');
     $html = $componente->html();
 
     expect(chipDeAtencion($html, 'todas'))->toContain('aria-pressed="true"')->toContain('Todas')->toContain('>4<')
@@ -212,7 +224,7 @@ test('los chips de atención muestran su conteo y marcan el filtro activo', func
 test('cada fila se tiñe y muestra la atención según su peor entrega', function () {
     $notificaciones = notificacionesPorAtencion();
 
-    $html = Livewire::actingAs(usuarioConRol(2))->test('admin::notificaciones')->html();
+    $html = Livewire::actingAs(usuarioConRol(2))->test('notificaciones')->html();
 
     expect(filaDelListado($html, $notificaciones['fallas']->id))
         ->toContain('table-danger')->toContain('row-accent')->toContain('Con fallas')->toContain('mdi:close-circle-outline')
@@ -239,7 +251,10 @@ test('el administrador ve el detalle con el contenido, el evento y las entregas'
     $this->actingAs(usuarioConRol(2))
         ->get(route('notificaciones.show', $notificacion))
         ->assertOk()
-        ->assertSeeLivewire('admin::notificacion')
+        ->assertSeeLivewire('notificacion')
+        ->assertSee('<title>Notificación PR-8001 | ' . config('app.name') . '</title>', false)
+        ->assertSee('<link rel="modulepreload"', false)
+        ->assertSee('&quot;scriptModule&quot;', false)
         ->assertSee('PR-8001')
         ->assertSee('contenido-original')
         ->assertSee('evento-normalizado')
@@ -258,7 +273,6 @@ test('el detalle muestra el proveedor y los destinos con inicial mayúscula sin 
         ->assertOk()
         ->assertSee('Paymentez')
         ->assertSee('Diplomados')
-        ->assertSee('¿Reenviar el evento a Diplomados? La entrega volverá a Pendiente con cero intentos.')
         ->assertSee('"proveedor": "paymentez"');
 
     expect($notificacion->fresh()->proveedor)->toBe('paymentez')
@@ -269,7 +283,7 @@ test('el detalle resume la atención según la peor entrega', function () {
     $notificaciones = notificacionesPorAtencion();
     $administrador = usuarioConRol(2);
     $componente = fn (Notificacion $notificacion) => Livewire::actingAs($administrador)
-        ->test('admin::notificacion', ['notificacion' => $notificacion]);
+        ->test('notificacion', ['notificacion' => $notificacion]);
 
     $componente($notificaciones['fallas'])
         ->assertSeeHtml('tone-danger')
@@ -288,7 +302,7 @@ test('el detalle resume la atención según la peor entrega', function () {
     $componente($notificaciones['sinDestino'])
         ->assertSeeHtml('tone-muted')
         ->assertSeeInOrder(['Resumen del evento', 'Sin destino', 'La referencia no tiene destino configurado; no hay entregas.'])
-        ->assertDontSeeHtml('wire:click="reenviar(');
+        ->assertDontSeeHtml('wire:click="confirmarReenvio(');
 });
 
 test('cada entrega muestra sus intentos sobre el máximo configurado y su botón de reenvío', function () {
@@ -296,11 +310,39 @@ test('cada entrega muestra sus intentos sobre el máximo configurado y su botón
     $entrega = EntregaFactory::new()->fallida()->create(['destino' => 'polisoft']);
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificacion', ['notificacion' => $entrega->notificacion])
+        ->test('notificacion', ['notificacion' => $entrega->notificacion])
         ->assertSee('5 de 7')
         ->assertSeeHtml('edge-danger')
         ->assertSeeHtml('btn-outline-warning')
-        ->assertSeeHtml('wire:click="reenviar(' . $entrega->id . ')"');
+        ->assertSeeHtml('wire:click="confirmarReenvio(' . $entrega->id . ')"')
+        ->assertDontSeeHtml('wire:confirm');
+});
+
+test('reenviar pide confirmación con un evento para el script del componente sin modificar la entrega', function () {
+    $entrega = EntregaFactory::new()->fallida()->create(['destino' => 'diplomados']);
+
+    Livewire::actingAs(usuarioConRol(2))
+        ->test('notificacion', ['notificacion' => $entrega->notificacion])
+        ->call('confirmarReenvio', $entrega->id)
+        ->assertDispatched('confirmarReenvio', entrega: $entrega->id, texto: '¿Reenviar el evento a Diplomados? La entrega volverá a Pendiente con cero intentos.')
+        ->assertNotDispatched('reenvioProgramado')
+        ->assertNotDispatched('errorTransaction');
+
+    Queue::assertNothingPushed();
+    $actual = $entrega->fresh();
+    expect($actual->estado)->toBe('Fallida')->and($actual->intentos)->toBe(5);
+});
+
+test('el script del componente muestra con SweetAlert la confirmación, el éxito y los errores', function () {
+    $script = file_get_contents(resource_path('views/⚡notificacion/notificacion.js'));
+
+    expect($script)
+        ->toContain("\$wire.on('confirmarReenvio'")
+        ->toContain('$wire.reenviar(entrega)')
+        ->toContain("\$wire.on('reenvioProgramado'")
+        ->toContain("\$wire.on('errorTransaction'")
+        ->toContain("\$wire.on('errorAuth'")
+        ->toContain('sweetalert2-message');
 });
 
 test('el panel JSON muestra pestañas accesibles para lo recibido y lo reenviado con botón de copiar', function () {
@@ -310,7 +352,7 @@ test('el panel JSON muestra pestañas accesibles para lo recibido y lo reenviado
     ]);
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificacion', ['notificacion' => $notificacion])
+        ->test('notificacion', ['notificacion' => $notificacion])
         ->assertSeeHtml('role="tablist"')
         ->assertSeeHtml('id="tab-recibido"')
         ->assertSeeHtml('id="tab-reenviado"')
@@ -326,10 +368,11 @@ test('el reenvío manual deja la entrega pendiente, reinicia los intentos y prog
     $entrega = EntregaFactory::new()->fallida()->create();
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificacion', ['notificacion' => $entrega->notificacion])
+        ->test('notificacion', ['notificacion' => $entrega->notificacion])
         ->call('reenviar', $entrega->id)
         ->assertNotDispatched('errorAuth')
-        ->assertDispatched('sweetalert2-message', fn (string $evento, array $parametros) => $parametros['title'] === 'Reenvío a Diplomados programado.');
+        ->assertNotDispatched('sweetalert2-message')
+        ->assertDispatched('reenvioProgramado', titulo: 'Reenvío a Diplomados programado.');
 
     Queue::assertPushed(EnviarEntrega::class, 1);
     Queue::assertPushed(EnviarEntrega::class, fn (EnviarEntrega $job) => $job->entrega->is($entrega));
@@ -345,8 +388,13 @@ test('no reenvía una entrega que pertenece a otra notificación', function () {
     $otra = NotificacionFactory::new()->create();
 
     Livewire::actingAs(usuarioConRol(2))
-        ->test('admin::notificacion', ['notificacion' => $otra])
-        ->call('reenviar', $entrega->id);
+        ->test('notificacion', ['notificacion' => $otra])
+        ->call('confirmarReenvio', $entrega->id)
+        ->assertDispatched('errorTransaction', title: 'La entrega no pertenece a esta notificación.')
+        ->assertNotDispatched('confirmarReenvio')
+        ->call('reenviar', $entrega->id)
+        ->assertDispatched('errorTransaction', title: 'La entrega no pertenece a esta notificación.')
+        ->assertNotDispatched('reenvioProgramado');
 
     Queue::assertNothingPushed();
     expect($entrega->fresh()->estado)->toBe('Fallida');
