@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SessionController;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -74,4 +75,12 @@ test('el administrador se reconoce aunque el driver devuelva role_id como texto'
 
     expect($usuario->isAdministrador())->toBeTrue()
         ->and($usuario->role_id)->toBe(1);
+});
+
+test('el antiguo id 2 del administrador ya no da acceso', function () {
+    $usuario = (new User)->setRawAttributes(['role_id' => 2]);
+
+    expect($usuario->isAdministrador())->toBeFalse()
+        ->and(SessionController::defaultRoute(2))->toBe('login')
+        ->and(SessionController::defaultRoute(1))->toBe('notificaciones.index');
 });
