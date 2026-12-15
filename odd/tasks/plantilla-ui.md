@@ -29,7 +29,7 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - T7 (S1, S5, S7) implementar el diseño 02-dos-columnas en `/notificaciones/{id}` — subagente — d8cefc1 (59 tests en verde)
 - T8 (S5, S8-S11) SweetAlert con dispatch, ingreso solo de administrador a /notificaciones, eliminar welcome, reorganizar vistas — subagente — ee407a3 (77 tests en verde)
 - T9 (S5, S12) dejar Administrador como único rol — subagente — 1c6ba64 (80 tests en verde)
-- T10 (S12) cambiar el id del rol Administrador de 2 a 1 — en línea — (pendiente de commit; 81 tests en verde)
+- T10 (S12) cambiar el id del rol Administrador de 2 a 1 — en línea — 892b141 (81 tests en verde)
 
 ## Bitácora
 
