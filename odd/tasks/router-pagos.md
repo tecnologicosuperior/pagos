@@ -26,7 +26,7 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 - [x] **T4** (S8) Panel Livewire: listado, detalle y reenvío manual — worker — commit: (ver L10)
 - [x] **T5** (S5, S9) Documentación del contrato para destinos, `.env.example`, CHANGELOG — inline — commit: (ver L9)
 - [x] **T6** (S3, S8) Evitar intentos duplicados cuando se reenvía una entrega con un reintento programado — inline — commit: 5a87774, 51aa128, (ver L15)
-- [x] **T7** (S3) Worker de colas programado cada minuto, como en PoliSoft — inline — commit: (ver L16)
+- [x] **T7** (S3) Worker de colas programado cada minuto, como en PoliSoft — inline — commit: b26abb8
 
 ## Log
 
