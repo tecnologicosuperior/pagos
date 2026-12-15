@@ -131,3 +131,63 @@ test('reprograma los reintentos con espera creciente hasta agotar los intentos',
         ->and($this->entrega->fresh()->estado)->toBe('Fallida')
         ->and($this->entrega->fresh()->intentos)->toBe(10);
 });
+
+test('un envío de una ronda anterior no contacta al destino ni modifica la entrega', function () {
+    Http::fake();
+    $job = (new EnviarEntrega($this->entrega))->withFakeQueueInteractions();
+
+    $this->entrega->update(['ronda' => 1]);
+    $job->handle();
+
+    Http::assertNothingSent();
+    $job->assertNotReleased();
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Pendiente')
+        ->and($entrega->intentos)->toBe(0)
+        ->and($entrega->ronda)->toBe(1)
+        ->and($entrega->ultimo_intento_en)->toBeNull();
+});
+
+test('si la entrega se reenvía durante el envío, el envío anterior no registra su resultado ni se reprograma', function () {
+    Http::fake(function () {
+        Entrega::query()->whereKey($this->entrega->id)->update(['ronda' => 1, 'intentos' => 0]);
+
+        return Http::response('error', 500);
+    });
+    $this->entrega->update(['intentos' => 2]);
+    $job = (new EnviarEntrega($this->entrega->fresh()))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    Http::assertSentCount(1);
+    $job->assertNotReleased();
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Pendiente')
+        ->and($entrega->intentos)->toBe(0)
+        ->and($entrega->codigo_respuesta)->toBeNull()
+        ->and($entrega->ultimo_intento_en)->toBeNull();
+});
+
+test('un envío de una ronda anterior que termina con error no marca la entrega como fallida', function () {
+    $job = new EnviarEntrega($this->entrega);
+
+    $this->entrega->update(['ronda' => 1]);
+    $job->failed(new RuntimeException('Tiempo de espera agotado'));
+
+    $entrega = $this->entrega->fresh();
+    expect($entrega->estado)->toBe('Pendiente')
+        ->and($entrega->respuesta)->toBeNull();
+});
+
+test('un envío que coincide con otro de la misma entrega se reprograma en lugar de descartarse', function () {
+    $this->freezeSecond();
+    $job = new EnviarEntrega($this->entrega);
+    $bloqueo = $job->middleware()[0];
+
+    // Con 3 intentos hay 2 esperas (60 y 300 s), más una hora de margen para los reprogramados por bloqueo.
+    expect($bloqueo->releaseAfter)->toBe(30)
+        ->and(property_exists($job, 'tries'))->toBeFalse()
+        ->and($job->maxExceptions)->toBe(3)
+        ->and($job->backoff)->toBe(60)
+        ->and($job->retryUntil()->getTimestamp())->toBe(now()->addSeconds(60 + 300 + 3600)->getTimestamp());
+});

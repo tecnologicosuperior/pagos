@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('destino');
             $table->enum('estado', ['Pendiente', 'Entregada', 'Fallida'])->default('Pendiente');
             $table->unsignedInteger('intentos')->default(0);
+            $table->unsignedInteger('ronda')->default(0);
             $table->unsignedSmallInteger('codigo_respuesta')->nullable();
             $table->text('respuesta')->nullable();
             $table->timestamp('ultimo_intento_en')->nullable();

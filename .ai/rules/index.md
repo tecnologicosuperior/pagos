@@ -5,6 +5,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | Applies to | Rule file |
 | --- | --- |
 | CHANGELOG*.md | .ai/rules/changelog.md |
+| Mensajes de commit (cualquier commit) | .ai/rules/commits.md |
 | app/** | .ai/rules/app.md |
 | app/Console/Commands/** | .ai/rules/commands.md |
 | resources/views/components/** | .ai/rules/components.md |

@@ -26,7 +26,6 @@ return new class extends Migration
             )->nullable();
             $table->text('foto')->nullable();
             $table->foreignId('role_id')->constrained();
-            $table->json('roles_permitidos')->default(json_encode([1]));
             $table->enum('estado', ['Activo', 'Inactivo'])->default('Activo');
             $table->rememberToken();
             $table->timestamps();

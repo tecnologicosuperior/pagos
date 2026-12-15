@@ -1,5 +1,9 @@
 import 'bootstrap';
 import 'iconify-icon';
+import Swal from 'sweetalert2';
+
+// SweetAlert2 from npm: the sweetalert2/laravel package uses window.Swal when present instead of loading it from its CDN
+window.Swal = Swal;
 
 // Dark mode (initial theme is applied before first paint by <x-theme-script/>)
 

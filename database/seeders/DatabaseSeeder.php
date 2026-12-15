@@ -29,11 +29,10 @@ class DatabaseSeeder extends Seeder
             'nombre' => 'Diego Alejandro Palacio Valencia',
             'email' => 'diegopalacio@' . Str::after(config('mail.from.address'), '@'),
             'documento' => '1214746059',
-            'password' => '1214746059',
+            'password' => '1214746059Diego-',
             'sexo' => 'Masculino',
             'foto' => '/images/na.png',
-            'role_id' => 2,
-            'roles_permitidos' => [1, 2, 3],
+            'role_id' => 1,
         ]);
     }
 }

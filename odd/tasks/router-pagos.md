@@ -25,6 +25,7 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 - [x] **T3** (S3, S5, S7) Enrutamiento por prefijo + job de entrega firmada con reintentos — inline — commit: aee8eea
 - [x] **T4** (S8) Panel Livewire: listado, detalle y reenvío manual — worker — commit: (ver L10)
 - [x] **T5** (S5, S9) Documentación del contrato para destinos, `.env.example`, CHANGELOG — inline — commit: (ver L9)
+- [x] **T6** (S3, S8) Evitar intentos duplicados cuando se reenvía una entrega con un reintento programado — inline — commit: 5a87774, 51aa128, (ver L15)
 
 ## Log
 
@@ -40,3 +41,6 @@ Cada institución tiene su propia instalación (pagos.politecnicoaltonivel…, p
 - **L10** (evidencia): T4 — panel Livewire role:2 (`/notificaciones`, `/notificaciones/{notificacion}`), reenvío manual con verificación de administrador. 41 tests en verde (verificado por el padre). Riesgo conocido: un reenvío con un reintento ya programado puede generar intentos duplicados; los destinos deben ser idempotentes por `X-Pagos-Evento`.
 - **L11** (revisión nativa review-858c4f64befa3e25 aprobada; usuario): "R1 Dejemoslo así tal cuál de momento / R2 Hazlo" → el `stoken` se elimina de `contenido` y `datos_proveedor`.
 - **L12** (usuario): "Si, agregalo así ... O te gustaría tener las IPs en base de datos" → filtro de IPs en `.env` (`PAYMENTEZ_IPS`, CIDR, vacío = sin filtro), middleware `ip.proveedor:paymentez`, 403 + log. 46 tests verdes.
+- **L13** (usuario: "Dale"): se cierra el riesgo de L10. Columna `entregas.ronda` (migración editada; la base se reconstruye): el reenvío manual abre una ronda nueva con la fila bloqueada, el job guarda su ronda y termina sin enviar si ya no es la vigente; registra el resultado y `failed()` solo si la ronda sigue vigente. El bloqueo por entrega reprograma (30 s) en lugar de descartar, con `tries = intentos + 3`. Riesgo: item 4 (concurrencia). Tests en rojo y luego en verde (87).
+- **L14** (verificación y revisión nativa review-35e1cdcc10e9133a aprobadas, con avisos): R4-002/R3-004 (los reprogramados por bloqueo consumían `tries` y podían marcar como fallida una ronda vigente) se corrige con `retryUntil()` = suma de las esperas + 1 h en lugar de `tries` (test en rojo y luego en verde, 87). Avisos pendientes para el usuario: R3-003/R4-001 (la columna `ronda` se agregó editando la migración: una base ya migrada debe reconstruirse) y R3-001/R4-003, R3-002 (`.env.example`: `DESTINO_POLISOFT_PREFIJOS=9` sin el 10, y `PAYMENTEZ_IPS` con la IP local).
+- **L15** (verificación de 51aa128: S3 y S8 cumplidas, 87 tests): aviso A1 corregido: sin `tries`, un error inesperado reintentaba sin límite y sin espera hasta el plazo; ahora `maxExceptions = 3` y `backoff = 60` (test en rojo y luego en verde). La revisión nativa no corrió porque RDD quedó desactivado en este clon.
