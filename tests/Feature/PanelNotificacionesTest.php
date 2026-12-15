@@ -8,8 +8,11 @@ use Database\Factories\EntregaFactory;
 use Database\Factories\NotificacionFactory;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
@@ -19,7 +22,7 @@ beforeEach(function () {
 });
 
 /**
- * Crea un usuario activo con el rol indicado (2 administrador, el único rol del seeder).
+ * Crea un usuario activo con el rol indicado (1 administrador, el único rol del seeder).
  */
 function usuarioConRol(int $rol): User
 {
@@ -61,6 +64,31 @@ function chipDeAtencion(string $html, string $clave): string
     preg_match('/<button[^>]*wire:key="atencion-' . $clave . '"[^>]*>.*?<\/button>/s', $html, $coincidencia);
 
     return $coincidencia[0] ?? '';
+}
+
+/**
+ * Envía una petición de actualización de Livewire tal como la envía el navegador: toma la instantánea
+ * del componente del HTML de la página y la manda al endpoint de Livewire con las propiedades cambiadas
+ * y los métodos llamados. A diferencia de Livewire::test, recorre la ruta real de actualización, donde
+ * Livewire vuelve a aplicar el middleware persistente de la ruta original.
+ *
+ * @param  array<string, mixed>  $propiedades
+ * @param  list<array{path: string, method: string, params: array<int, mixed>}>  $llamadas
+ */
+function actualizarComponente(TestCase $prueba, string $html, array $propiedades = [], array $llamadas = []): TestResponse
+{
+    preg_match('/wire:snapshot="([^"]*)"/', $html, $coincidencia);
+
+    $carga = json_encode(['components' => [[
+        'snapshot' => html_entity_decode($coincidencia[1] ?? '', ENT_QUOTES),
+        'updates' => $propiedades,
+        'calls' => $llamadas,
+    ]]]);
+
+    return $prueba->call('POST', app('livewire')->getUpdateUri(), server: [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_LIVEWIRE' => '1',
+    ], content: $carga);
 }
 
 /**
@@ -118,6 +146,73 @@ test('un usuario sin rol administrador o un invitado no puede reenviar una entre
     $actual = $entrega->fresh();
     expect($actual->estado)->toBe('Fallida')->and($actual->intentos)->toBe(5);
 })->with(['invitado' => [false], 'rol distinto de administrador' => [true]]);
+
+test('el administrador sigue filtrando el listado y refrescando el detalle con peticiones Livewire', function () {
+    $notificaciones = notificacionesPorAtencion();
+    $this->actingAs(usuarioConRol(1));
+
+    $listado = actualizarComponente($this, $this->get(route('notificaciones.index'))->assertOk()->getContent(), ['atencion' => 'fallas'])
+        ->assertOk();
+
+    expect($listado->json('components.0.effects.html'))->toContain('PR-FALLA')->not->toContain('PR-PEND');
+
+    $detalle = actualizarComponente($this, $this->get(route('notificaciones.show', $notificaciones['fallas']))->assertOk()->getContent(),
+        llamadas: [['path' => '', 'method' => '$refresh', 'params' => []]])
+        ->assertOk();
+
+    expect($detalle->json('components.0.effects.html'))->toContain('PR-FALLA');
+});
+
+test('una petición Livewire al listado se rechaza si el usuario dejó de ser administrador o cerró la sesión', function (bool $cierraSesion) {
+    notificacionesPorAtencion();
+    $administrador = usuarioConRol(1);
+    $html = $this->actingAs($administrador)->get(route('notificaciones.index'))->assertOk()->assertSee('PR-FALLA')->getContent();
+
+    if ($cierraSesion) {
+        Auth::logout();
+    } else {
+        usuarioConRolAjeno();
+        $administrador->update(['role_id' => 9]);
+    }
+
+    actualizarComponente($this, $html, ['atencion' => 'fallas'])
+        ->assertRedirect(route('login'))
+        ->assertDontSee('PR-FALLA');
+
+    $this->assertGuest();
+})->with(['rol distinto de administrador' => [false], 'sesión cerrada' => [true]]);
+
+test('una petición Livewire al detalle se rechaza si el usuario dejó de ser administrador o cerró la sesión', function (bool $cierraSesion) {
+    $entrega = EntregaFactory::new()->fallida()->create(['respuesta' => 'Error interno del destino']);
+    $administrador = usuarioConRol(1);
+    $html = $this->actingAs($administrador)->get(route('notificaciones.show', $entrega->notificacion))
+        ->assertOk()->assertSee('Error interno del destino')->getContent();
+
+    if ($cierraSesion) {
+        Auth::logout();
+    } else {
+        usuarioConRolAjeno();
+        $administrador->update(['role_id' => 9]);
+    }
+
+    actualizarComponente($this, $html, llamadas: [['path' => '', 'method' => '$refresh', 'params' => []]])
+        ->assertRedirect(route('login'))
+        ->assertDontSee('Error interno del destino')
+        ->assertDontSee($entrega->notificacion->transaccion_id);
+
+    $this->assertGuest();
+})->with(['rol distinto de administrador' => [false], 'sesión cerrada' => [true]]);
+
+test('al rechazar una petición Livewire de quien dejó de ser administrador se muestra el motivo en el inicio de sesión', function () {
+    $administrador = usuarioConRol(1);
+    $html = $this->actingAs($administrador)->get(route('notificaciones.index'))->assertOk()->getContent();
+    usuarioConRolAjeno();
+    $administrador->update(['role_id' => 9]);
+
+    actualizarComponente($this, $html, ['buscar' => 'PR'])->assertRedirect(route('login'));
+
+    $this->get(route('login'))->assertOk()->assertSee('Su usuario no tiene acceso a este software.');
+});
 
 test('el administrador ve las notificaciones con el estado de sus entregas', function () {
     $notificacion = NotificacionFactory::new()->create(['transaccion_id' => 'PR-7001', 'referencia' => '1-Inscripcion-7']);

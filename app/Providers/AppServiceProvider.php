@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\RoleMiddleware;
 use App\Support\Livewire\PreventStaleLazyLoad;
 use Hashids\Hashids;
 use Illuminate\Console\Events\CommandFinished;
@@ -37,6 +38,10 @@ class AppServiceProvider extends ServiceProvider
         if (Str::contains(request()->getHost(), 'sharedwithexpose.com') || Str::contains(request()->getHost(), 'ngrok-free.app')) {
             URL::forceScheme('https');
         }
+
+        // Middleware de roles persistente: Livewire lo vuelve a aplicar en cada petición de actualización
+        // de los componentes cargados en rutas con role:*, no solo en la carga inicial de la página
+        Livewire::addPersistentMiddleware([RoleMiddleware::class]);
 
         // Configuración de paginación para usar Bootstrap 5
         Paginator::useBootstrapFive();
