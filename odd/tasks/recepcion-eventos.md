@@ -25,9 +25,9 @@ Feature: PoliSoft (`C:/Users/SOFTWARE/Herd/polisoft`) and Diplomados (`C:/Users/
 - T5 (S7, S10) PoliSoft: remove the old webhook, bind X-Pagos-Evento to the body — subagent — sin commit (S9), verificado, revisión review-0468d87525b3f6f0 aprobada
 - T6 (S7, S10) Diplomados: remove the old webhook, bind X-Pagos-Evento to the body — subagent — sin commit (S9), verificado, revisión review-80d2ca2f0ada014a aprobada
 - T7 (S7, S10) Verification and native review of T5 and T6 — hecho
-- T8 (S11) PoliSoft: `eventos_pagos.notificado_en` (create migration edited, table recreated locally with user approval) and pending-notification retry — subagent — sin commit (S9)
-- T9 (S11) Diplomados: pending-notification retry using `pagos.notificado_en` — subagent — sin commit (S9)
-- T10 (S11) Verification and native review of T8 and T9
+- T8 (S11) PoliSoft: `eventos_pagos.notificado_en` (create migration edited, table recreated locally with user approval) and pending-notification retry — subagent — sin commit (S9), verificado, revisión review-6d06f035f4711e5e aprobada
+- T9 (S11) Diplomados: pending-notification retry using `pagos.notificado_en` — subagent — sin commit (S9), verificado, revisión review-f2490cdfe90a9f9f aprobada
+- T10 (S11) Verification and native review of T8 and T9 — hecho
 
 ## Log
 
@@ -42,3 +42,4 @@ Feature: PoliSoft (`C:/Users/SOFTWARE/Herd/polisoft`) and Diplomados (`C:/Users/
 - L9: Usuario: "Crea el worker también en diplomados" → tras explicarle que Diplomados tiene jobs de hasta 2 h con retry_after 90 s, respondió que la cola se procesa con supervisor o el worker del hosting y "Mejor no hacer worker, ya tiene el servidor". No se crea worker en Diplomados.
 - L10: T8 PoliSoft terminado sin commit: `eventos_pagos.notificado_en` (tabla recreada en `polisoft_pan` con autorización; solo esa migración, lote 56); `notificarPago()` encola factura y correo con `beforeCommit()` dentro de una transacción que bloquea el EventoPago y marca `notificado_en`; si falla → 500 y log; el reintento con notificación pendiente encola una vez y responde `200 ok`; ya notificado o sin Pago → `duplicado`. 27 tests en verde; suite con los mismos 3 fallos previos.
 - L11: T9 Diplomados: `Pago::notificar()` devuelve bool y marca `notificado_en` solo después del correo (o si el correo no aplica por dirección inválida) y de encolar la factura; `avisarPago()` bloquea el Pago y vuelve a comprobar; el reintento con aviso pendiente responde `200 ok`. La verificación encontró un bloqueo (con correo inválido cada reentrega volvía a encolar la factura), corregido con test en rojo y luego en verde (46 tests). Usuario: "Dejarlo así" para la tarjeta "Pago Confirmado" del detalle, que mostrará la fecha también en pagos con correo inválido. PoliSoft T8: verificación sin bloqueos y revisión review-6d06f035f4711e5e aprobada (avisos: segunda factura posible solo con colas que no sean `database`; tests dependen de datos de `polisoft_pan`).
+- L12: Reverificación de T9: S11 cumplida, bloqueo cerrado (131 tests en verde). Revisión nativa de Diplomados review-f2490cdfe90a9f9f aprobada con avisos R3-001/R4-001: con colas que no sean `database` (redis, sqs, sync o after_commit), un correo fallido deja encolada la factura y cada reintento podría encolar otra; un correo ya enviado se reenvía si falla la factura. Con `QUEUE_CONNECTION=database` el rollback lo evita. Mismo aviso en PoliSoft.
