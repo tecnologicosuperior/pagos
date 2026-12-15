@@ -5,6 +5,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use SweetAlert2\Laravel\Swal;
 
 uses(RefreshDatabase::class);
 
@@ -45,6 +46,26 @@ test('el administrador ingresa y llega al listado de notificaciones', function (
         ->assertSessionHasNoErrors();
 
     $this->assertAuthenticatedAs($administrador);
+});
+
+test('al ingresar se muestra la bienvenida en un toast de SweetAlert en el listado', function () {
+    $administrador = usuarioDeAcceso(1);
+
+    $this->post(route('login'), ['email' => $administrador->email, 'password' => 'password'])
+        ->assertRedirect(route('notificaciones.index'))
+        ->assertSessionMissing('success')
+        ->assertSessionHas(Swal::SESSION_KEY, [
+            'titleText' => "¡Bienvenido {$administrador->nombre}!",
+            'position' => 'top-end',
+            'showConfirmButton' => false,
+            'timer' => 4000,
+            'timerProgressBar' => true,
+            'toast' => true,
+            'icon' => 'success',
+        ]);
+
+    $this->get(route('notificaciones.index'))->assertOk()->assertSee('Swal.fire({"titleText":', false);
+    $this->get(route('notificaciones.index'))->assertOk()->assertDontSee('Swal.fire({"titleText":', false);
 });
 
 test('un administrador con sesión iniciada que abre el inicio de sesión va al listado de notificaciones', function () {

@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use SweetAlert2\Laravel\Swal;
 
 class SessionController extends Controller
 {
@@ -59,8 +60,15 @@ class SessionController extends Controller
             ]);
         }
 
-        return redirect()->route($this->defaultRoute(Auth::user()?->role_id))
-            ->with('success', '¡Bienvenid' . (request()->user()->sexo == 'Femenino' ? 'a ' : 'o ') . request()->user()->nombre . '!');
+        Swal::toastSuccess([
+            'titleText' => '¡Bienvenid' . (request()->user()->sexo == 'Femenino' ? 'a ' : 'o ') . request()->user()->nombre . '!',
+            'position' => 'top-end',
+            'showConfirmButton' => false,
+            'timer' => 4000,
+            'timerProgressBar' => true,
+        ]);
+
+        return redirect()->route($this->defaultRoute(Auth::user()?->role_id));
     }
 
     /**
