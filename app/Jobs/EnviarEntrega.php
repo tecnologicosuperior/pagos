@@ -18,12 +18,6 @@ class EnviarEntrega implements ShouldQueue
     use Queueable;
 
     /**
-     * Los reintentos los controla la columna `intentos`; la cola solo evita ciclos infinitos. El margen
-     * cubre las veces que el envío se reprograma porque otro envío de la misma entrega está en curso.
-     */
-    public int $tries;
-
-    /**
      * Ronda de la entrega al programar el envío. Un reenvío manual abre una ronda nueva, y los envíos de
      * rondas anteriores (reintentos ya programados) terminan sin contactar al destino.
      */
@@ -36,8 +30,24 @@ class EnviarEntrega implements ShouldQueue
 
     public function __construct(public Entrega $entrega)
     {
-        $this->tries = config('pagos.entregas.intentos') + 3;
         $this->ronda = (int) ($entrega->ronda ?? 0);
+    }
+
+    /**
+     * Los reintentos los controla la columna `intentos`; la cola solo evita ciclos infinitos con un plazo
+     * (la suma de las esperas más una hora) en lugar de un número de intentos, para que los reprogramados
+     * por un envío simultáneo de la misma entrega no agoten la entrega antes de tiempo.
+     */
+    public function retryUntil(): \DateTimeInterface
+    {
+        $espera = config('pagos.entregas.espera');
+        $total = 0;
+
+        for ($reintento = 0; $reintento < config('pagos.entregas.intentos') - 1; $reintento++) {
+            $total += $espera[min($reintento, count($espera) - 1)];
+        }
+
+        return now()->addSeconds($total + 3600);
     }
 
     /**

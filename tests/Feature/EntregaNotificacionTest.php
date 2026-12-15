@@ -180,9 +180,12 @@ test('un envío de una ronda anterior que termina con error no marca la entrega 
 });
 
 test('un envío que coincide con otro de la misma entrega se reprograma en lugar de descartarse', function () {
+    $this->freezeSecond();
     $job = new EnviarEntrega($this->entrega);
     $bloqueo = $job->middleware()[0];
 
+    // Con 3 intentos hay 2 esperas (60 y 300 s), más una hora de margen para los reprogramados por bloqueo.
     expect($bloqueo->releaseAfter)->toBe(30)
-        ->and($job->tries)->toBe(3 + 3);
+        ->and(property_exists($job, 'tries'))->toBeFalse()
+        ->and($job->retryUntil()->getTimestamp())->toBe(now()->addSeconds(60 + 300 + 3600)->getTimestamp());
 });
