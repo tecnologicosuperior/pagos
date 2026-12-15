@@ -28,6 +28,17 @@ class EnviarEntrega implements ShouldQueue
      */
     public int $timeout = 60;
 
+    /**
+     * Errores inesperados (no de HTTP) tolerados antes de marcar la entrega como fallida; los reprogramados
+     * por bloqueo y por la espera entre reintentos no cuentan.
+     */
+    public int $maxExceptions = 3;
+
+    /**
+     * Segundos de espera tras un error inesperado, para no reintentar en ciclo inmediato.
+     */
+    public int $backoff = 60;
+
     public function __construct(public Entrega $entrega)
     {
         $this->ronda = (int) ($entrega->ronda ?? 0);

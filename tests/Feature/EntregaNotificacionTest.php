@@ -187,5 +187,7 @@ test('un envío que coincide con otro de la misma entrega se reprograma en lugar
     // Con 3 intentos hay 2 esperas (60 y 300 s), más una hora de margen para los reprogramados por bloqueo.
     expect($bloqueo->releaseAfter)->toBe(30)
         ->and(property_exists($job, 'tries'))->toBeFalse()
+        ->and($job->maxExceptions)->toBe(3)
+        ->and($job->backoff)->toBe(60)
         ->and($job->retryUntil()->getTimestamp())->toBe(now()->addSeconds(60 + 300 + 3600)->getTimestamp());
 });
