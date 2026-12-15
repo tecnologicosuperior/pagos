@@ -41,6 +41,7 @@ class Entrega extends Model
     {
         return [
             'intentos' => 'integer',
+            'ronda' => 'integer',
             'codigo_respuesta' => 'integer',
             'ultimo_intento_en' => 'datetime',
             'entregada_en' => 'datetime',

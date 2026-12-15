@@ -6,6 +6,7 @@ use App\Models\Notificacion;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -81,7 +82,8 @@ new class extends Component
 
     /**
      * Reinicia la entrega a Pendiente con cero intentos y vuelve a programar su envío.
-     * Conserva el último código y respuesta como historial hasta el siguiente intento.
+     * Conserva el último código y respuesta como historial hasta el siguiente intento. Abre una ronda
+     * nueva para que los reintentos ya programados de la ronda anterior no envíen de nuevo.
      */
     public function reenviar(int $entregaId): void
     {
@@ -92,11 +94,18 @@ new class extends Component
                 return;
             }
 
-            $entrega->update([
-                'estado' => 'Pendiente',
-                'intentos' => 0,
-                'entregada_en' => null,
-            ]);
+            $entrega = DB::transaction(function () use ($entrega) {
+                $actual = Entrega::query()->lockForUpdate()->findOrFail($entrega->id);
+
+                $actual->update([
+                    'estado' => 'Pendiente',
+                    'intentos' => 0,
+                    'ronda' => $actual->ronda + 1,
+                    'entregada_en' => null,
+                ]);
+
+                return $actual;
+            });
 
             EnviarEntrega::dispatch($entrega);
 

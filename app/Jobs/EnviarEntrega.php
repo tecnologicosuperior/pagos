@@ -6,6 +6,7 @@ use App\Models\Entrega;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -17,9 +18,16 @@ class EnviarEntrega implements ShouldQueue
     use Queueable;
 
     /**
-     * Los reintentos los controla la columna `intentos`; la cola solo evita ciclos infinitos.
+     * Los reintentos los controla la columna `intentos`; la cola solo evita ciclos infinitos. El margen
+     * cubre las veces que el envío se reprograma porque otro envío de la misma entrega está en curso.
      */
     public int $tries;
+
+    /**
+     * Ronda de la entrega al programar el envío. Un reenvío manual abre una ronda nueva, y los envíos de
+     * rondas anteriores (reintentos ya programados) terminan sin contactar al destino.
+     */
+    public int $ronda;
 
     /**
      * Segundos máximos de ejecución; debe ser menor que el `retry_after` de la cola.
@@ -28,28 +36,52 @@ class EnviarEntrega implements ShouldQueue
 
     public function __construct(public Entrega $entrega)
     {
-        $this->tries = config('pagos.entregas.intentos') + 1;
+        $this->tries = config('pagos.entregas.intentos') + 3;
+        $this->ronda = (int) ($entrega->ronda ?? 0);
     }
 
     /**
-     * Evita que un reintento y un reenvío manual de la misma entrega se ejecuten a la vez.
+     * Evita que un reintento y un reenvío manual de la misma entrega se ejecuten a la vez; el que llega
+     * mientras otro está en curso se reprograma en lugar de descartarse.
      *
      * @return array<int, object>
      */
     public function middleware(): array
     {
-        return [(new WithoutOverlapping((string) $this->entrega->id))->dontRelease()->expireAfter($this->timeout + 30)];
+        return [(new WithoutOverlapping((string) $this->entrega->id))->releaseAfter(30)->expireAfter($this->timeout + 30)];
     }
 
     /**
-     * Marca la entrega como fallida si el job termina por un error inesperado.
+     * Marca la entrega como fallida si el job termina por un error inesperado, salvo que un reenvío
+     * manual ya haya abierto otra ronda.
      */
     public function failed(?\Throwable $exception): void
     {
-        $this->entrega->fresh()?->update([
+        $this->actualizarSiSigueVigente([
             'estado' => 'Fallida',
             'respuesta' => Str::limit((string) $exception?->getMessage(), 5000),
         ]);
+    }
+
+    /**
+     * Actualiza la entrega solo si sigue en la ronda de este envío, bloqueando la fila para que un
+     * reenvío manual simultáneo no se pierda. Devuelve si la entrega se actualizó.
+     *
+     * @param  array<string, mixed>  $cambios
+     */
+    private function actualizarSiSigueVigente(array $cambios): bool
+    {
+        return DB::transaction(function () use ($cambios) {
+            $entrega = Entrega::query()->lockForUpdate()->find($this->entrega->id);
+
+            if ($entrega === null || $entrega->ronda !== $this->ronda) {
+                return false;
+            }
+
+            $entrega->update($cambios);
+
+            return true;
+        });
     }
 
     /**
@@ -59,7 +91,7 @@ class EnviarEntrega implements ShouldQueue
     {
         $entrega = $this->entrega->fresh('notificacion');
 
-        if ($entrega === null || $entrega->estado === 'Entregada') {
+        if ($entrega === null || $entrega->estado === 'Entregada' || $entrega->ronda !== $this->ronda) {
             return;
         }
 
@@ -96,7 +128,7 @@ class EnviarEntrega implements ShouldQueue
         $intentos = $entrega->intentos + 1;
         $agotada = !$exitoso && $intentos >= config('pagos.entregas.intentos');
 
-        $entrega->update([
+        $vigente = $this->actualizarSiSigueVigente([
             'intentos' => $intentos,
             'codigo_respuesta' => $codigo,
             'respuesta' => Str::limit($texto, 5000),
@@ -105,7 +137,7 @@ class EnviarEntrega implements ShouldQueue
             'entregada_en' => $exitoso ? now() : null,
         ]);
 
-        if (!$exitoso && !$agotada) {
+        if ($vigente && !$exitoso && !$agotada) {
             $espera = config('pagos.entregas.espera');
             $this->release($espera[min($intentos - 1, count($espera) - 1)]);
         }

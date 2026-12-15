@@ -386,9 +386,10 @@ test('el reenvío manual deja la entrega pendiente, reinicia los intentos y prog
         ->assertDispatched('reenvioProgramado', titulo: 'Reenvío a Diplomados programado.');
 
     Queue::assertPushed(EnviarEntrega::class, 1);
-    Queue::assertPushed(EnviarEntrega::class, fn (EnviarEntrega $job) => $job->entrega->is($entrega));
+    Queue::assertPushed(EnviarEntrega::class, fn (EnviarEntrega $job) => $job->entrega->is($entrega) && $job->ronda === 1);
     $actual = $entrega->fresh();
     expect($actual->estado)->toBe('Pendiente')
+        ->and($actual->ronda)->toBe(1)
         ->and($actual->intentos)->toBe(0)
         ->and($actual->entregada_en)->toBeNull()
         ->and($actual->codigo_respuesta)->toBe(500);
