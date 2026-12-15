@@ -31,6 +31,7 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - T9 (S5, S12) dejar Administrador como único rol — subagente — 1c6ba64 (80 tests en verde)
 - T10 (S12) cambiar el id del rol Administrador de 2 a 1 — en línea — 892b141 (81 tests en verde)
 - T11 (S5) mostrar la bienvenida del login con un toast de SweetAlert — en línea — dec0554
+- T12 (S5, S9) revalidar el rol de administrador en cada petición Livewire de `/notificaciones` y `/notificaciones/{id}` — subagente — (pendiente)
 
 ## Bitácora
 
@@ -55,3 +56,4 @@ portando a `resources/css/app.css` solo el CSS necesario, y portar los component
 - L19: Usuario: "Podemos dejar el rol de admin como ID 1?". Se cambió el id de Administrador de 2 a 1 en el seeder, la factoría, `User::isAdministrador()`, `SessionController::defaultRoute()`, el middleware `role:1` de `routes/web.php`, la regla `.ai/rules/views.md` y los tests (el conjunto de roles eliminados pasa a [2, 3]). Tests en rojo (27) y luego en verde (81). Las migraciones no cambian; la base local se reconstruye con `migrate:fresh --seed`. Riesgo: item 2 (control de acceso).
 - L20: Verificación independiente de T10: S12 y S9 cumplidas, sin defectos. Revisión nativa review-2d21773f323d4bbc aprobada con avisos: R1-001/R3-001 (el id 1 era antes del rol Estudiante: una base no reconstruida daría acceso a esos usuarios y dejaría fuera a los administradores con id 2; antes de desplegar hay que confirmar que ninguna base conserva el esquema anterior) y R3-002 (falta probar que el antiguo id 2 ya no da acceso), cubierto con un test nuevo (82 tests en verde). S9 actualizada.
 - L21: Usuario: "Dale" (implementar los mensajes flash y el reenvío duplicado). La bienvenida (`success`) nunca se mostraba: ahora `SessionController` usa `Swal::toastSuccess` (con `titleText`) y el layout la muestra en el listado. El 403 del middleware es una página de error (`abort`), no un mensaje flash, así que no cambia. Tests en rojo y luego en verde (87).
+- L22: Usuario: "Sip" (puntos 6 y 7). 6 → T12: hoy el middleware `role:1` solo protege la carga inicial de la página; las peticiones Livewire posteriores (filtros, paginación, render del detalle) no vuelven a comprobar que el usuario siga siendo administrador (el reenvío sí, en `entregaPropia`). Riesgo: item 2. 7 → `.ai/setup.md` ya no menciona `roles_permitidos`.

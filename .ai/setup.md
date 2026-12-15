@@ -121,7 +121,7 @@ Verifica que ningún entorno restante (excepto `.env.example`) ni el README menc
 - Conserva los enlaces institucionales al manual de estilo y al proceso de creación de software y los créditos. En «Creado para las siguientes instituciones», deja solo las incluidas (ver sección 3).
 
 ## 8. Usuario inicial
-En `database/seeders/DatabaseSeeder.php`, reemplaza los datos del usuario de prueba (`Test User`, `test@example.com`, `123`, `123`) por los recolectados, con `password` igual a `documento`. Conserva `sexo` (`Masculino`), `foto`, `role_id` y `roles_permitidos`.
+En `database/seeders/DatabaseSeeder.php`, reemplaza los datos del usuario de prueba (`Test User`, `test@example.com`, `123`, `123`) por los recolectados, con `password` igual a `documento`. Conserva `sexo` (`Masculino`), `foto` y `role_id` (`1`, Administrador, el único rol).
 
 El `email` se escribe según su dominio:
 
