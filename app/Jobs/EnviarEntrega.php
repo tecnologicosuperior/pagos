@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\Entrega;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+/**
+ * Envía el evento firmado de una notificación a su destino y reprograma el envío si falla.
+ */
+class EnviarEntrega implements ShouldQueue
+{
+    use Queueable;
+
+    /**
+     * Los reintentos los controla la columna `intentos`; la cola solo evita ciclos infinitos.
+     */
+    public int $tries;
+
+    /**
+     * Segundos máximos de ejecución; debe ser menor que el `retry_after` de la cola.
+     */
+    public int $timeout = 60;
+
+    public function __construct(public Entrega $entrega)
+    {
+        $this->tries = config('pagos.entregas.intentos') + 1;
+    }
+
+    /**
+     * Evita que un reintento y un reenvío manual de la misma entrega se ejecuten a la vez.
+     *
+     * @return array<int, object>
+     */
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping((string) $this->entrega->id))->dontRelease()->expireAfter($this->timeout + 30)];
+    }
+
+    /**
+     * Marca la entrega como fallida si el job termina por un error inesperado.
+     */
+    public function failed(?\Throwable $exception): void
+    {
+        $this->entrega->fresh()?->update([
+            'estado' => 'Fallida',
+            'respuesta' => Str::limit((string) $exception?->getMessage(), 5000),
+        ]);
+    }
+
+    /**
+     * Execute the job.
+     */
+    public function handle(): void
+    {
+        $entrega = $this->entrega->fresh('notificacion');
+
+        if ($entrega === null || $entrega->estado === 'Entregada') {
+            return;
+        }
+
+        $destino = config("pagos.destinos.{$entrega->destino}");
+
+        if (blank(trim((string) ($destino['url'] ?? ''))) || blank(trim((string) ($destino['secreto'] ?? '')))) {
+            // Nunca se envía un evento sin firma o a una URL vacía.
+            $entrega->update(['estado' => 'Fallida', 'respuesta' => 'Destino sin URL o secreto configurado']);
+
+            return;
+        }
+        $cuerpo = json_encode($entrega->notificacion->evento, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $timestamp = (string) now()->timestamp;
+        $codigo = null;
+
+        try {
+            $respuesta = Http::timeout(config('pagos.entregas.timeout'))
+                ->withHeaders([
+                    'X-Pagos-Evento' => $entrega->notificacion->uuid,
+                    'X-Pagos-Timestamp' => $timestamp,
+                    'X-Pagos-Firma' => 'sha256=' . hash_hmac('sha256', "{$timestamp}.{$cuerpo}", (string) $destino['secreto']),
+                ])
+                ->withBody($cuerpo, 'application/json')
+                ->post($destino['url']);
+
+            $codigo = $respuesta->status();
+            $texto = $respuesta->body();
+            $exitoso = $respuesta->successful();
+        } catch (\Throwable $e) {
+            $texto = $e->getMessage();
+            $exitoso = false;
+        }
+
+        $intentos = $entrega->intentos + 1;
+        $agotada = !$exitoso && $intentos >= config('pagos.entregas.intentos');
+
+        $entrega->update([
+            'intentos' => $intentos,
+            'codigo_respuesta' => $codigo,
+            'respuesta' => Str::limit($texto, 5000),
+            'ultimo_intento_en' => now(),
+            'estado' => $exitoso ? 'Entregada' : ($agotada ? 'Fallida' : 'Pendiente'),
+            'entregada_en' => $exitoso ? now() : null,
+        ]);
+
+        if (!$exitoso && !$agotada) {
+            $espera = config('pagos.entregas.espera');
+            $this->release($espera[min($intentos - 1, count($espera) - 1)]);
+        }
+    }
+}
