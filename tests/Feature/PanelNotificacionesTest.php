@@ -123,7 +123,7 @@ test('el administrador ve las notificaciones con el estado de sus entregas', fun
     $notificacion = NotificacionFactory::new()->create(['transaccion_id' => 'PR-7001', 'referencia' => '1-Inscripcion-7']);
     EntregaFactory::new()->for($notificacion)->create(['destino' => 'diplomados', 'estado' => 'Entregada']);
 
-    $this->actingAs(usuarioConRol(2))
+    $this->actingAs(usuarioConRol(1))
         ->get(route('notificaciones.index'))
         ->assertOk()
         ->assertSeeLivewire('notificaciones')
@@ -135,7 +135,7 @@ test('el administrador ve las notificaciones con el estado de sus entregas', fun
 });
 
 test('el detalle de una notificación inexistente responde 404', function () {
-    $this->actingAs(usuarioConRol(2))
+    $this->actingAs(usuarioConRol(1))
         ->get('/notificaciones/999999')
         ->assertNotFound();
 });
@@ -145,7 +145,7 @@ test('el listado muestra el proveedor y los destinos con inicial mayúscula', fu
     EntregaFactory::new()->for($notificacion)->create(['destino' => 'diplomados', 'estado' => 'Entregada']);
     EntregaFactory::new()->for($notificacion)->fallida()->create(['destino' => 'polisoft']);
 
-    $fila = filaDelListado(Livewire::actingAs(usuarioConRol(2))->test('notificaciones')->html(), $notificacion->id);
+    $fila = filaDelListado(Livewire::actingAs(usuarioConRol(1))->test('notificaciones')->html(), $notificacion->id);
 
     expect($fila)->toContain('>Paymentez<')
         ->toContain('Diplomados: Entregada')
@@ -159,7 +159,7 @@ test('el administrador filtra por estado, referencia, transacción y fecha', fun
     NotificacionFactory::new()->create(['transaccion_id' => 'PR-AAA', 'referencia' => '1-Ref-Alfa', 'estado' => 'Aprobado', 'created_at' => '2026-01-10 10:00:00']);
     NotificacionFactory::new()->create(['transaccion_id' => 'PR-BBB', 'referencia' => '9-Ref-Beta', 'estado' => 'Rechazado', 'created_at' => '2026-02-20 10:00:00']);
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificaciones')
         ->assertSee('PR-AAA')->assertSee('PR-BBB')
         ->set('estado', 'Rechazado')
@@ -180,7 +180,7 @@ test('el administrador filtra por estado, referencia, transacción y fecha', fun
 test('el administrador filtra las notificaciones por la atención de sus entregas', function () {
     notificacionesPorAtencion();
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificaciones')
         ->assertSee(['PR-FALLA', 'PR-PEND', 'PR-OK', 'PR-VACIA'])
         ->set('atencion', 'fallas')
@@ -198,7 +198,7 @@ test('el administrador filtra las notificaciones por la atención de sus entrega
 test('el filtro de atención se combina con los demás filtros y se limpia con ellos', function () {
     notificacionesPorAtencion();
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificaciones')
         ->set('buscar', 'PR-OK')
         ->set('atencion', 'fallas')
@@ -212,7 +212,7 @@ test('el filtro de atención se combina con los demás filtros y se limpia con e
 test('los chips de atención muestran su conteo y marcan el filtro activo', function () {
     notificacionesPorAtencion();
 
-    $componente = Livewire::actingAs(usuarioConRol(2))->test('notificaciones');
+    $componente = Livewire::actingAs(usuarioConRol(1))->test('notificaciones');
     $html = $componente->html();
 
     expect(chipDeAtencion($html, 'todas'))->toContain('aria-pressed="true"')->toContain('Todas')->toContain('>4<')
@@ -235,7 +235,7 @@ test('los chips de atención muestran su conteo y marcan el filtro activo', func
 test('cada fila se tiñe y muestra la atención según su peor entrega', function () {
     $notificaciones = notificacionesPorAtencion();
 
-    $html = Livewire::actingAs(usuarioConRol(2))->test('notificaciones')->html();
+    $html = Livewire::actingAs(usuarioConRol(1))->test('notificaciones')->html();
 
     expect(filaDelListado($html, $notificaciones['fallas']->id))
         ->toContain('table-danger')->toContain('row-accent')->toContain('Con fallas')->toContain('mdi:close-circle-outline')
@@ -259,7 +259,7 @@ test('el administrador ve el detalle con el contenido, el evento y las entregas'
     ]);
     EntregaFactory::new()->for($notificacion)->fallida()->create(['destino' => 'polisoft', 'respuesta' => 'Error interno del destino']);
 
-    $this->actingAs(usuarioConRol(2))
+    $this->actingAs(usuarioConRol(1))
         ->get(route('notificaciones.show', $notificacion))
         ->assertOk()
         ->assertSeeLivewire('notificacion')
@@ -279,7 +279,7 @@ test('el detalle muestra el proveedor y los destinos con inicial mayúscula sin 
     $notificacion = NotificacionFactory::new()->create(['proveedor' => 'paymentez']);
     $entrega = EntregaFactory::new()->for($notificacion)->fallida()->create(['destino' => 'diplomados']);
 
-    $this->actingAs(usuarioConRol(2))
+    $this->actingAs(usuarioConRol(1))
         ->get(route('notificaciones.show', $notificacion))
         ->assertOk()
         ->assertSee('Paymentez')
@@ -292,7 +292,7 @@ test('el detalle muestra el proveedor y los destinos con inicial mayúscula sin 
 
 test('el detalle resume la atención según la peor entrega', function () {
     $notificaciones = notificacionesPorAtencion();
-    $administrador = usuarioConRol(2);
+    $administrador = usuarioConRol(1);
     $componente = fn (Notificacion $notificacion) => Livewire::actingAs($administrador)
         ->test('notificacion', ['notificacion' => $notificacion]);
 
@@ -320,7 +320,7 @@ test('cada entrega muestra sus intentos sobre el máximo configurado y su botón
     config(['pagos.entregas.intentos' => 7]);
     $entrega = EntregaFactory::new()->fallida()->create(['destino' => 'polisoft']);
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificacion', ['notificacion' => $entrega->notificacion])
         ->assertSee('5 de 7')
         ->assertSeeHtml('edge-danger')
@@ -332,7 +332,7 @@ test('cada entrega muestra sus intentos sobre el máximo configurado y su botón
 test('reenviar pide confirmación con un evento para el script del componente sin modificar la entrega', function () {
     $entrega = EntregaFactory::new()->fallida()->create(['destino' => 'diplomados']);
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificacion', ['notificacion' => $entrega->notificacion])
         ->call('confirmarReenvio', $entrega->id)
         ->assertDispatched('confirmarReenvio', entrega: $entrega->id, texto: '¿Reenviar el evento a Diplomados? La entrega volverá a Pendiente con cero intentos.')
@@ -362,7 +362,7 @@ test('el panel JSON muestra pestañas accesibles para lo recibido y lo reenviado
         'evento' => ['version' => 1, 'proveedor' => 'evento-normalizado'],
     ]);
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificacion', ['notificacion' => $notificacion])
         ->assertSeeHtml('role="tablist"')
         ->assertSeeHtml('id="tab-recibido"')
@@ -378,7 +378,7 @@ test('el panel JSON muestra pestañas accesibles para lo recibido y lo reenviado
 test('el reenvío manual deja la entrega pendiente, reinicia los intentos y programa el envío', function () {
     $entrega = EntregaFactory::new()->fallida()->create();
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificacion', ['notificacion' => $entrega->notificacion])
         ->call('reenviar', $entrega->id)
         ->assertNotDispatched('errorAuth')
@@ -398,7 +398,7 @@ test('no reenvía una entrega que pertenece a otra notificación', function () {
     $entrega = EntregaFactory::new()->fallida()->create();
     $otra = NotificacionFactory::new()->create();
 
-    Livewire::actingAs(usuarioConRol(2))
+    Livewire::actingAs(usuarioConRol(1))
         ->test('notificacion', ['notificacion' => $otra])
         ->call('confirmarReenvio', $entrega->id)
         ->assertDispatched('errorTransaction', title: 'La entrega no pertenece a esta notificación.')

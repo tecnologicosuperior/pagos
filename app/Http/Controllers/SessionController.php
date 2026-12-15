@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 class SessionController extends Controller
 {
     /**
-     * Mensaje para los usuarios cuyo rol no tiene acceso al software. Administrador (2) es el único rol del
+     * Mensaje para los usuarios cuyo rol no tiene acceso al software. Administrador (1) es el único rol del
      * seeder; el rechazo se conserva por si una fila de usuarios conserva o recibe otro rol.
      */
     public const SIN_ACCESO = 'Su usuario no tiene acceso a este software.';
@@ -97,10 +97,10 @@ class SessionController extends Controller
 
     /**
      * Proporciona la ruta predeterminada según el rol del usuario: el listado de notificaciones para el
-     * administrador (rol 2) y, para cualquier otro rol, el inicio de sesión, que cierra esa sesión.
+     * administrador (rol 1) y, para cualquier otro rol, el inicio de sesión, que cierra esa sesión.
      */
     public static function defaultRoute(int $rol): string
     {
-        return $rol === 2 ? 'notificaciones.index' : 'login';
+        return $rol === 1 ? 'notificaciones.index' : 'login';
     }
 }

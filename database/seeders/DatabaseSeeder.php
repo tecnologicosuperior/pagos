@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             'password' => '1214746059',
             'sexo' => 'Masculino',
             'foto' => '/images/na.png',
-            'role_id' => 2,
+            'role_id' => 1,
         ]);
     }
 }

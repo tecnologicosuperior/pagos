@@ -38,7 +38,7 @@ function usuarioSinAcceso(): User
 }
 
 test('el administrador ingresa y llega al listado de notificaciones', function () {
-    $administrador = usuarioDeAcceso(2);
+    $administrador = usuarioDeAcceso(1);
 
     $this->post(route('login'), ['email' => $administrador->email, 'password' => 'password'])
         ->assertRedirect(route('notificaciones.index'))
@@ -48,7 +48,7 @@ test('el administrador ingresa y llega al listado de notificaciones', function (
 });
 
 test('un administrador con sesión iniciada que abre el inicio de sesión va al listado de notificaciones', function () {
-    $this->actingAs(usuarioDeAcceso(2))
+    $this->actingAs(usuarioDeAcceso(1))
         ->get(route('login'))
         ->assertRedirect(route('notificaciones.index'));
 });
@@ -79,7 +79,7 @@ test('una sesión iniciada sin rol administrador se cierra al abrir el inicio de
 });
 
 test('el administrador abre la guía de estilos', function () {
-    $this->actingAs(usuarioDeAcceso(2))
+    $this->actingAs(usuarioDeAcceso(1))
         ->get(route('guia-estilos'))
         ->assertOk()
         ->assertSee('<title>Guía de estilos | ' . config('app.name') . '</title>', false)
@@ -102,13 +102,13 @@ test('las rutas de inicio y dashboard ya no existen', function () {
     expect(Route::has('inicio'))->toBeFalse()
         ->and(Route::has('dashboard'))->toBeFalse();
 
-    $this->actingAs(usuarioDeAcceso(2));
+    $this->actingAs(usuarioDeAcceso(1));
     $this->get('/inicio')->assertNotFound();
     $this->get('/dashboard')->assertNotFound();
 });
 
 test('el logo de la barra superior lleva al listado de notificaciones', function () {
-    $this->actingAs(usuarioDeAcceso(2))
+    $this->actingAs(usuarioDeAcceso(1))
         ->get(route('notificaciones.index'))
         ->assertOk()
         ->assertSee('<a href="' . route('notificaciones.index') . '" class="topbar-logo"', false);

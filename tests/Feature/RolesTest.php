@@ -19,9 +19,9 @@ test('el seeder base crea un único rol, Administrador, y su usuario es administ
         $roles[$role->id] = $role->role;
     }
 
-    expect($roles)->toBe([2 => 'Administrador'])
+    expect($roles)->toBe([1 => 'Administrador'])
         ->and(User::query()->count())->toBe(1)
-        ->and(User::query()->first()->role_id)->toBe(2)
+        ->and(User::query()->first()->role_id)->toBe(1)
         ->and(User::query()->first()->isAdministrador())->toBeTrue()
         ->and(Schema::hasColumn('users', 'roles_permitidos'))->toBeFalse();
 });
@@ -39,14 +39,14 @@ test('tras el seeder no puede existir un usuario con los roles eliminados', func
 
     expect(User::query()->where('role_id', $rol)->count())->toBe(0)
         ->and(User::query()->count())->toBe(1);
-})->with([1, 3]);
+})->with([2, 3]);
 
 test('la factoría de usuarios crea administradores', function () {
     $this->seed(DatabaseSeeder::class);
 
     $usuario = User::factory()->create();
 
-    expect($usuario->fresh()->role_id)->toBe(2)
+    expect($usuario->fresh()->role_id)->toBe(1)
         ->and($usuario->fresh()->isAdministrador())->toBeTrue();
 });
 
@@ -56,9 +56,9 @@ test('la ruta para cambiar de rol ya no existe', function () {
 
     expect(Route::has('cambiarRole'))->toBeFalse();
 
-    $this->actingAs($administrador)->get('/cambiarRole/2')->assertNotFound();
+    $this->actingAs($administrador)->get('/cambiarRole/1')->assertNotFound();
 
-    expect($administrador->fresh()->role_id)->toBe(2);
+    expect($administrador->fresh()->role_id)->toBe(1);
 });
 
 test('las directivas Blade de los roles eliminados ya no existen', function (string $directiva) {
@@ -70,8 +70,8 @@ test('el modelo de usuario ya no expone los métodos de los roles eliminados', f
 })->with(['isEstudiante', 'isColaborador', 'rolesPermitidos']);
 
 test('el administrador se reconoce aunque el driver devuelva role_id como texto', function () {
-    $usuario = (new User)->setRawAttributes(['role_id' => '2']);
+    $usuario = (new User)->setRawAttributes(['role_id' => '1']);
 
     expect($usuario->isAdministrador())->toBeTrue()
-        ->and($usuario->role_id)->toBe(2);
+        ->and($usuario->role_id)->toBe(1);
 });

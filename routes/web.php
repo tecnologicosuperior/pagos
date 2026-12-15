@@ -16,7 +16,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [SessionController::class, 'logout'])->name('logout');
 
     // Administrador
-    Route::middleware('role:2')->group(function () {
+    Route::middleware('role:1')->group(function () {
         // Panel de notificaciones de pago (vista principal)
         Route::livewire('/notificaciones', 'notificaciones')->name('notificaciones.index');
         Route::livewire('/notificaciones/{notificacion}', 'notificacion')->name('notificaciones.show');

@@ -8,12 +8,12 @@ use Illuminate\Database\Seeder;
 class RoleSeeder extends Seeder
 {
     /**
-     * Crea el único rol del software: Administrador (id 2).
+     * Crea el único rol del software: Administrador (id 1).
      */
     public function run(): void
     {
         Role::create([
-            'id' => 2,
+            'id' => 1,
             'role' => 'Administrador',
             'icon' => 'mdi:shield-account',
         ]);

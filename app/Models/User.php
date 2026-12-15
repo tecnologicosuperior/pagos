@@ -70,10 +70,10 @@ class User extends Authenticatable
     }
 
     /**
-     * Confirma que el usuario tiene el rol Administrador (2), el único rol con acceso al software.
+     * Confirma que el usuario tiene el rol Administrador (1), el único rol con acceso al software.
      */
     public function isAdministrador(): bool
     {
-        return $this->role_id === 2;
+        return $this->role_id === 1;
     }
 }

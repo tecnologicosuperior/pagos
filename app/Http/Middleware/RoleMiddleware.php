@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 class RoleMiddleware
 {
     /**
-     * Verifica la sesión activa y que el rol del usuario sea uno de los indicados (role:2, Administrador,
+     * Verifica la sesión activa y que el rol del usuario sea uno de los indicados (role:1, Administrador,
      * el único rol del software). Una sesión con otro rol se cierra y vuelve al inicio de sesión con el
      * motivo, en lugar de redirigirla a una vista que tampoco podría abrir.
      *

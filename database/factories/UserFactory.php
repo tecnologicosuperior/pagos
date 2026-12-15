@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'documento' => (string) fake()->unique()->numerify('##########'),
             'password' => static::$password ??= Hash::make('password'),
-            'role_id' => 2, // Administrador, el único rol del software
+            'role_id' => 1, // Administrador, el único rol del software
             'remember_token' => Str::random(10),
         ];
     }

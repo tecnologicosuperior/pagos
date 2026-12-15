@@ -39,7 +39,7 @@ test('el layout muestra la barra superior solo con sesión iniciada', function (
         'email' => 'ana@correo.test',
         'documento' => '2001',
         'password' => 'password',
-        'role_id' => 2,
+        'role_id' => 1,
     ]);
 
     $this->actingAs($administrador)->get(route('notificaciones.index'))
