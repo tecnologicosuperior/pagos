@@ -6,6 +6,7 @@
 
 - **Colas**: Ejecución programada del worker de colas cada minuto (`queue:work --stop-when-empty`), sin solaparse y en segundo plano, igual que en PoliSoft.
 - **[📦 deps]** Actualización de los paquetes de Symfony a la 8.2.2 por avisos de seguridad (http-foundation, http-kernel, mime y otros).
+- **[⚠️ breaking]** **Entregas**: Cambio de nombre de las variables de entorno de los destinos: `DESTINO_DIPLOMADOS_*` y `DESTINO_POLISOFT_*` pasan a `DIPLOMADOS_WEBHOOK_*` y `POLISOFT_WEBHOOK_*`, y `_SECRETO` pasa a `_SECRET`.
 - **Hashids**: Lectura de la sal y la longitud desde `config('app.hashids.*')` en lugar de `env()`, para que funcionen con la configuración en caché.
 
 <hr>
