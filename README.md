@@ -47,11 +47,23 @@ Requiere `QUEUE_CONNECTION` distinto de `sync` y el programador de tareas de Lar
 | `PAYMENTEZ_SERVER_APP_CODE`, `PAYMENTEZ_SERVER_APP_KEY` | Credenciales SERVER de Paymentez de la institución |
 | `PAYMENTEZ_CLIENT_APP_CODE`, `PAYMENTEZ_CLIENT_APP_KEY` | Credenciales CLIENT de Paymentez de la institución |
 | `PAYMENTEZ_IPS` | IPs o rangos CIDR de Paymentez separados por coma. Vacío: sin filtro. Una IP no permitida recibe `403` y queda en el log |
+| `PAYMENTEZ_URL` | URL de Paymentez para generar enlaces de pago (`linktopay/init_order`), usada por el formulario público `/pagar` |
 | `DIPLOMADOS_WEBHOOK_URL`, `DIPLOMADOS_WEBHOOK_SECRET`, `DIPLOMADOS_WEBHOOK_PREFIJOS` | Destino Diplomados (prefijos por defecto: `1`) |
 | `POLISOFT_WEBHOOK_URL`, `POLISOFT_WEBHOOK_SECRET`, `POLISOFT_WEBHOOK_PREFIJOS` | Destino PoliSoft (prefijos por defecto: `9`) |
 | `PAGOS_ENTREGA_INTENTOS`, `PAGOS_ENTREGA_TIMEOUT` | Intentos máximos por entrega (10) y segundos por petición (15) |
 
 Un destino sin URL o sin secreto nunca recibe eventos: su entrega queda `Fallida`.
+
+### Formulario público de pagos
+
+`/pagar` es una página pública (sin sesión) para generar enlaces de pago de conceptos abiertos, igual que `polisoft.test/pagos`:
+
+- Pide nombre, apellido, tipo y número de documento, correo, concepto, valor (mínimo `1000`) y una observación opcional. Los tipos de documento están en `config('pagos.tipos_documento')`.
+- Genera el enlace en `PAYMENTEZ_URL` con las credenciales SERVER, con la referencia `10-PT-{documento}-{AAAAMMDDHHMMSS}`, y lo muestra para pagarlo o copiarlo. No se guarda en la base de datos ni se envía por correo.
+- Permite 5 enlaces por minuto por IP.
+- Paymentez regresa al usuario a `/pagar/exito`, `/pagar/fallo`, `/pagar/pendiente` o `/pagar/revision`.
+
+El prefijo `10` no tiene destino por defecto: sus confirmaciones solo quedan en el panel de notificaciones.
 
 ### Contrato del evento (v1)
 

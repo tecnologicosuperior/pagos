@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
- * Validación y normalización de los webhooks de Paymentez.
+ * Validación y normalización de los webhooks de Paymentez y generación de enlaces de pago libres.
  */
 class PaymentezService
 {
@@ -35,6 +37,69 @@ class PaymentezService
         '6' => 'pse',
         '3' => 'daviplata',
     ];
+
+    /**
+     * Token `auth-token` de la API de Paymentez con las credenciales SERVER de la instalación:
+     * base64 de `codigo;timestamp;sha256(llave . timestamp)`.
+     */
+    public static function tokenAutenticacion(): string
+    {
+        $timestamp = now()->getTimestamp();
+        $hash = hash('sha256', config('pagos.proveedores.paymentez.server_key') . $timestamp);
+
+        return base64_encode(config('pagos.proveedores.paymentez.server_code') . ';' . $timestamp . ';' . $hash);
+    }
+
+    /**
+     * Genera en Paymentez (linktopay/init_order) un enlace de pago de concepto abierto, sin registrarlo.
+     * Devuelve la URL de pago, o null si Paymentez no la devuelve; el rechazo queda en el log.
+     */
+    public static function generarEnlacePagoLibre(string $documento, string $nombres, string $apellidos, string $correo, string $descripcion, int $valor): ?string
+    {
+        if (blank(config('pagos.proveedores.paymentez.url'))) {
+            Log::error('No se configuró PAYMENTEZ_URL para generar el enlace de pago libre');
+
+            return null;
+        }
+
+        $respuesta = Http::withHeaders([
+            'Content-Type' => 'application/json',
+            'auth-token' => self::tokenAutenticacion(),
+        ])->timeout(30)->post(config('pagos.proveedores.paymentez.url'), [
+            'user' => [
+                'id' => $documento,
+                'email' => $correo,
+                'name' => $nombres,
+                'last_name' => $apellidos,
+            ],
+            'order' => [
+                'dev_reference' => '10-PT-' . $documento . '-' . now()->format('YmdHis'),
+                'description' => Str::limit($descripcion, 250, ''),
+                'amount' => $valor,
+                'installments_type' => 0,
+                'currency' => 'COP',
+            ],
+            'configuration' => [
+                'partial_payment' => false,
+                'allowed_payment_methods' => ['All', 'Cash', 'BankTransfer', 'Card'],
+                'success_url' => route('pagos.exito'),
+                'failure_url' => route('pagos.fallo'),
+                'pending_url' => route('pagos.pendiente'),
+                'review_url' => route('pagos.revision'),
+            ],
+        ]);
+
+        if ($respuesta->failed()) {
+            Log::error('Paymentez rechazó la generación del enlace de pago libre', [
+                'status' => $respuesta->status(),
+                'respuesta' => $respuesta->json(),
+            ]);
+        }
+
+        $url = $respuesta->json('data.payment.payment_url');
+
+        return is_string($url) && filled($url) ? $url : null;
+    }
 
     /**
      * Errores de estructura del webhook; arreglo vacío si es válido.

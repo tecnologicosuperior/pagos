@@ -34,6 +34,7 @@ return [
         'layout' => resource_path('views/layout'),
         'pages' => resource_path('views/pages'),
         'admin' => resource_path('views/admin'),
+        'pagos' => resource_path('views/pagos'),
     ],
 
     /*
