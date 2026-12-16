@@ -184,13 +184,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Str::macro('encodeHashID', function ($id) {
-            $hashids = new Hashids(env('HASHIDS_SALT'), env('HASHIDS_LENGTH'));
+            $hashids = new Hashids(config('app.hashids.salt'), config('app.hashids.length'));
 
             return $hashids->encode($id);
         });
 
         Str::macro('decodeHashID', function ($hash) {
-            $hashids = new Hashids(env('HASHIDS_SALT'), env('HASHIDS_LENGTH'));
+            $hashids = new Hashids(config('app.hashids.salt'), config('app.hashids.length'));
 
             return $hashids->decode($hash)[0] ?? null;
         });

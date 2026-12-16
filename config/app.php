@@ -83,6 +83,21 @@ return [
     */
 
     'locale' => env('APP_LOCALE', 'es'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Hashids
+    |--------------------------------------------------------------------------
+    |
+    | Sal y longitud mínima usadas por Str::encodeHashID y Str::decodeHashID.
+    | Se leen aquí para que sigan funcionando con la configuración en caché.
+    |
+    */
+
+    'hashids' => [
+        'salt' => env('HASHIDS_SALT', ''),
+        'length' => (int) env('HASHIDS_LENGTH', 0),
+    ],
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'es'),
     'faker_locale' => env('APP_FAKER_LOCALE', 'es_CO'),
 
