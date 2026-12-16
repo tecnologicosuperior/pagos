@@ -5,6 +5,8 @@
 ## Unreleased
 
 - **Colas**: Ejecución programada del worker de colas cada minuto (`queue:work --stop-when-empty`), sin solaparse y en segundo plano, igual que en PoliSoft.
+- **[📦 deps]** Actualización de los paquetes de Symfony a la 8.2.2 por avisos de seguridad (http-foundation, http-kernel, mime y otros).
+- **Hashids**: Lectura de la sal y la longitud desde `config('app.hashids.*')` en lugar de `env()`, para que funcionen con la configuración en caché.
 
 <hr>
 
