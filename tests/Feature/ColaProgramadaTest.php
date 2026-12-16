@@ -19,6 +19,12 @@ test('el worker de colas se programa cada minuto con las mismas opciones de Poli
         ->and($worker->runInBackground)->toBeTrue();
 });
 
-test('el tiempo máximo del worker es menor que el retry_after de la cola', function () {
-    expect(85)->toBeLessThan(config('queue.connections.database.retry_after'));
+test('el --timeout del worker programado es menor que el retry_after de la cola database', function () {
+    $worker = collect(app(Schedule::class)->events())
+        ->first(fn (Event $evento) => str_contains($evento->command, 'queue:work'));
+
+    preg_match('/--timeout=(\d+)/', $worker->command, $coincidencias);
+
+    expect($coincidencias)->toHaveKey(1)
+        ->and((int) $coincidencias[1])->toBeLessThan(config('queue.connections.database.retry_after'));
 });
