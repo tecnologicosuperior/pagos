@@ -41,14 +41,14 @@ return [
 
     'destinos' => [
         'diplomados' => [
-            'url' => env('DESTINO_DIPLOMADOS_URL'),
-            'secreto' => env('DESTINO_DIPLOMADOS_SECRETO'),
-            'prefijos' => $lista(env('DESTINO_DIPLOMADOS_PREFIJOS', '1')),
+            'url' => env('DIPLOMADOS_WEBHOOK_URL'),
+            'secreto' => env('DIPLOMADOS_WEBHOOK_SECRET'),
+            'prefijos' => $lista(env('DIPLOMADOS_WEBHOOK_PREFIJOS', '1')),
         ],
         'polisoft' => [
-            'url' => env('DESTINO_POLISOFT_URL'),
-            'secreto' => env('DESTINO_POLISOFT_SECRETO'),
-            'prefijos' => $lista(env('DESTINO_POLISOFT_PREFIJOS', '9,10')),
+            'url' => env('POLISOFT_WEBHOOK_URL'),
+            'secreto' => env('POLISOFT_WEBHOOK_SECRET'),
+            'prefijos' => $lista(env('POLISOFT_WEBHOOK_PREFIJOS', '9,10')),
         ],
     ],
 
