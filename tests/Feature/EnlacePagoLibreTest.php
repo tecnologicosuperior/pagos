@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -173,6 +174,23 @@ test('muestra el error y lo registra cuando Paymentez no devuelve el enlace', fu
 
     Log::shouldHaveReceived('error')->once();
 });
+
+test('registra el error cuando Paymentez responde 2xx sin el enlace de pago', function () {
+    Log::spy();
+    Http::fake(['*' => Http::response(['data' => ['payment' => []]])]);
+
+    formularioEnlacePago()
+        ->call('generarEnlacePago')
+        ->assertHasErrors('enlacePago')
+        ->assertSet('enlacePago', null)
+        ->assertSee('No fue posible generar el enlace de pago. Intenta de nuevo en unos minutos.');
+
+    Log::shouldHaveReceived('error')->once();
+});
+
+test('el enlace de pago no se puede modificar desde el navegador', function () {
+    Livewire::test(COMPONENTE_ENLACE_PAGO)->set('enlacePago', 'javascript:alert(1)');
+})->throws(CannotUpdateLockedPropertyException::class);
 
 test('sin PAYMENTEZ_URL muestra el error y lo registra sin contactar a Paymentez', function () {
     Log::spy();

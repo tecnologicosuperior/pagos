@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -40,6 +41,7 @@ new class extends Component
     #[Validate('nullable|string|max:120')]
     public ?string $observacion = null;
 
+    #[Locked]
     public ?string $enlacePago = null;
 
     /**

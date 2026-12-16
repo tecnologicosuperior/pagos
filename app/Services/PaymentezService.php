@@ -98,6 +98,13 @@ class PaymentezService
 
         $url = $respuesta->json('data.payment.payment_url');
 
+        if ($respuesta->successful() && !(is_string($url) && filled($url))) {
+            Log::error('Paymentez respondió sin el enlace de pago libre', [
+                'status' => $respuesta->status(),
+                'respuesta' => $respuesta->json(),
+            ]);
+        }
+
         return is_string($url) && filled($url) ? $url : null;
     }
 

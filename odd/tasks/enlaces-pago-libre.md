@@ -19,7 +19,8 @@ Feature: port PoliSoft's public free-payment form (`polisoft.test/pagos`, single
 ## Tasks
 
 - T1 (S1-S7) Implement config, service, public Livewire page, return pages, prefix change, tests, README/CHANGELOG — worker — done (sin commit aún), 111 tests en verde
-- T2 (S1-S7) Verify and native review — in progress (verify launched)
+- T2 (S1-S7) Verify and native review — done: verificación S1-S7 pass; namespace `pagos::` y test sin PAYMENTEZ_URL agregados; commits b4b0f3e (prefijo 10) y 9516357 (formulario); revisión review-15375000382d867f aprobada
+- T3 (S1, S3) Fix review advisories R1-001 (`#[Locked]` enlacePago) and R3/R4-001 (log 2xx response without payment_url) — inline, test-first — done
 
 ## Log
 
