@@ -34,7 +34,11 @@ Respuestas al proveedor: `200 {"status":"ok"}`, `200 {"status":"duplicado"}`, `4
 
 Si el servidor está detrás de un proxy, CDN o balanceador, configura sus IPs como *trusted proxies*; de lo contrario el filtro verá la IP del proxy.
 
-Requiere un worker de cola en ejecución (`php artisan queue:work`) con `QUEUE_CONNECTION` distinto de `sync`.
+Requiere `QUEUE_CONNECTION` distinto de `sync` y el programador de tareas de Laravel en el cron del servidor, que cada minuto ejecuta el worker de colas (`queue:work --stop-when-empty --max-time=50 --memory=512 --timeout=85 --tries=1`, sin solaparse y en segundo plano, igual que PoliSoft):
+
+```
+* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
+```
 
 ### Variables de entorno
 
