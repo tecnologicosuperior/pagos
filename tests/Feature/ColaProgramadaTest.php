@@ -23,6 +23,8 @@ test('el --timeout del worker programado es menor que el retry_after de la cola 
     $worker = collect(app(Schedule::class)->events())
         ->first(fn (Event $evento) => str_contains($evento->command, 'queue:work'));
 
+    expect($worker)->not->toBeNull();
+
     preg_match('/--timeout=(\d+)/', $worker->command, $coincidencias);
 
     expect($coincidencias)->toHaveKey(1)

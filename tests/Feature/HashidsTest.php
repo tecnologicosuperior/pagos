@@ -14,7 +14,15 @@ test('los hashids usan la sal y la longitud de la configuración, no de env()', 
 });
 
 test('sin HASHIDS_SALT ni HASHIDS_LENGTH la configuración usa sal vacía y longitud 0, y la longitud se convierte a entero', function () {
-    $originales = ['HASHIDS_SALT' => getenv('HASHIDS_SALT'), 'HASHIDS_LENGTH' => getenv('HASHIDS_LENGTH')];
+    $originales = [];
+
+    foreach (['HASHIDS_SALT', 'HASHIDS_LENGTH'] as $clave) {
+        $originales[$clave] = [
+            'putenv' => getenv($clave),
+            'env' => $_ENV[$clave] ?? null,
+            'server' => $_SERVER[$clave] ?? null,
+        ];
+    }
 
     $definir = function (string $clave, ?string $valor): void {
         if ($valor === null) {
@@ -38,8 +46,24 @@ test('sin HASHIDS_SALT ni HASHIDS_LENGTH la configuración usa sal vacía y long
 
         expect((require config_path('app.php'))['hashids']['length'])->toBe(8);
     } finally {
-        foreach ($originales as $clave => $valor) {
-            $definir($clave, $valor === false ? null : $valor);
+        foreach ($originales as $clave => $original) {
+            if ($original['putenv'] === false) {
+                putenv($clave);
+            } else {
+                putenv("{$clave}={$original['putenv']}");
+            }
+
+            if ($original['env'] === null) {
+                unset($_ENV[$clave]);
+            } else {
+                $_ENV[$clave] = $original['env'];
+            }
+
+            if ($original['server'] === null) {
+                unset($_SERVER[$clave]);
+            } else {
+                $_SERVER[$clave] = $original['server'];
+            }
         }
     }
 });
