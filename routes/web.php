@@ -10,6 +10,13 @@ Route::post('/', [SessionController::class, 'store']);
 // Webhooks de proveedores de pago
 Route::post('/webhooks/paymentez', [WebhookController::class, 'paymentez'])->middleware('ip.proveedor:paymentez')->name('webhooks.paymentez');
 
+// Formulario público de pagos de conceptos abiertos y páginas de retorno de Paymentez
+Route::livewire('/pagar', 'pagos::generar-enlace-pago')->name('pagos.formulario');
+Route::view('/pagar/exito', 'pagos.exito')->name('pagos.exito');
+Route::view('/pagar/fallo', 'pagos.fallo')->name('pagos.fallo');
+Route::view('/pagar/pendiente', 'pagos.pendiente')->name('pagos.pendiente');
+Route::view('/pagar/revision', 'pagos.revision')->name('pagos.revision');
+
 Route::middleware('auth')->group(function () {
 
     // Cierre de Sesión

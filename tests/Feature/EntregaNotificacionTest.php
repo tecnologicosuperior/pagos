@@ -3,6 +3,7 @@
 use App\Jobs\EnviarEntrega;
 use App\Models\Entrega;
 use App\Models\Notificacion;
+use App\Services\NotificacionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -177,6 +178,39 @@ test('un envío de una ronda anterior que termina con error no marca la entrega 
     $entrega = $this->entrega->fresh();
     expect($entrega->estado)->toBe('Pendiente')
         ->and($entrega->respuesta)->toBeNull();
+});
+
+test('sin POLISOFT_WEBHOOK_PREFIJOS solo el prefijo 9 va a PoliSoft y el 10 de los enlaces libres no tiene destino', function () {
+    $original = [
+        'putenv' => getenv('POLISOFT_WEBHOOK_PREFIJOS'),
+        'env' => $_ENV['POLISOFT_WEBHOOK_PREFIJOS'] ?? null,
+        'server' => $_SERVER['POLISOFT_WEBHOOK_PREFIJOS'] ?? null,
+    ];
+
+    try {
+        putenv('POLISOFT_WEBHOOK_PREFIJOS');
+        unset($_ENV['POLISOFT_WEBHOOK_PREFIJOS'], $_SERVER['POLISOFT_WEBHOOK_PREFIJOS']);
+
+        $destinos = (require config_path('pagos.php'))['destinos'];
+    } finally {
+        if ($original['putenv'] !== false) {
+            putenv('POLISOFT_WEBHOOK_PREFIJOS=' . $original['putenv']);
+        }
+
+        if ($original['env'] !== null) {
+            $_ENV['POLISOFT_WEBHOOK_PREFIJOS'] = $original['env'];
+        }
+
+        if ($original['server'] !== null) {
+            $_SERVER['POLISOFT_WEBHOOK_PREFIJOS'] = $original['server'];
+        }
+    }
+
+    config(['pagos.destinos.polisoft' => $destinos['polisoft']]);
+
+    expect($destinos['polisoft']['prefijos'])->toBe(['9'])
+        ->and(NotificacionService::destinos('10-PT-1234567890-20260101120000'))->not->toContain('polisoft')
+        ->and(NotificacionService::destinos('9-Crédito-4-Referencia-8'))->toContain('polisoft');
 });
 
 test('un envío que coincide con otro de la misma entrega se reprograma en lugar de descartarse', function () {

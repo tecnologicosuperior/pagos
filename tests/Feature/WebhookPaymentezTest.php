@@ -19,7 +19,7 @@ beforeEach(function () {
         ],
         'pagos.destinos' => [
             'diplomados' => ['url' => 'https://diplomados.test/pagos/router', 'secreto' => 'secreto-diplomados', 'prefijos' => ['1']],
-            'polisoft' => ['url' => 'https://polisoft.test/pagos/router', 'secreto' => 'secreto-polisoft', 'prefijos' => ['9', '10']],
+            'polisoft' => ['url' => 'https://polisoft.test/pagos/router', 'secreto' => 'secreto-polisoft', 'prefijos' => ['9']],
         ],
     ]);
 

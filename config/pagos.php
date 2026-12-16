@@ -15,12 +15,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | Credenciales de cada proveedor que envía webhooks a esta instalación.
-    | Cada institución tiene su propia instalación y su propio .env.
+    | Cada institución tiene su propia instalación y su propio .env. La URL
+    | de Paymentez (linktopay/init_order) genera los enlaces de pago libres.
     |
     */
 
     'proveedores' => [
         'paymentez' => [
+            'url' => env('PAYMENTEZ_URL'),
             'server_code' => env('PAYMENTEZ_SERVER_APP_CODE'),
             'server_key' => env('PAYMENTEZ_SERVER_APP_KEY'),
             'client_code' => env('PAYMENTEZ_CLIENT_APP_CODE'),
@@ -48,8 +50,28 @@ return [
         'polisoft' => [
             'url' => env('POLISOFT_WEBHOOK_URL'),
             'secreto' => env('POLISOFT_WEBHOOK_SECRET'),
-            'prefijos' => $lista(env('POLISOFT_WEBHOOK_PREFIJOS', '9,10')),
+            'prefijos' => $lista(env('POLISOFT_WEBHOOK_PREFIJOS', '9')),
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tipos de documento
+    |--------------------------------------------------------------------------
+    |
+    | Opciones del formulario público de pagos. La abreviatura (texto después
+    | de " - ", sin puntos) encabeza la descripción del pago en Paymentez.
+    |
+    */
+
+    'tipos_documento' => [
+        'Cédula de Ciudadanía - CC.',
+        'Tarjeta de Identidad - TI.',
+        'Permiso Especial de Permanencia - PEP.',
+        'Permiso de Protección Temporal - PPT.',
+        'Cédula ó Identificación de Extranjería - CE.',
+        'Número Único de Identificación Personal - NUIP.',
+        'Pasaporte - Ppte.',
     ],
 
     /*
