@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **[⚠️ breaking]** **Entregas**: Prefijo por defecto de `POLISOFT_WEBHOOK_PREFIJOS` reducido a `9`; las confirmaciones con prefijo `10` (enlaces de pago libres) ya no se reenvían a PoliSoft y solo quedan en el panel de notificaciones.
 - **Colas**: Ejecución programada del worker de colas cada minuto (`queue:work --stop-when-empty`), sin solaparse y en segundo plano, igual que en PoliSoft.
 - **[📦 deps]** Actualización de los paquetes de Symfony a la 8.2.2 por avisos de seguridad (http-foundation, http-kernel, mime y otros).
 - **[⚠️ breaking]** **Entregas**: Cambio de nombre de las variables de entorno de los destinos: `DESTINO_DIPLOMADOS_*` y `DESTINO_POLISOFT_*` pasan a `DIPLOMADOS_WEBHOOK_*` y `POLISOFT_WEBHOOK_*`, y `_SECRETO` pasa a `_SECRET`.

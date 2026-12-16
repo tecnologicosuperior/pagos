@@ -48,7 +48,7 @@ Requiere `QUEUE_CONNECTION` distinto de `sync` y el programador de tareas de Lar
 | `PAYMENTEZ_CLIENT_APP_CODE`, `PAYMENTEZ_CLIENT_APP_KEY` | Credenciales CLIENT de Paymentez de la institución |
 | `PAYMENTEZ_IPS` | IPs o rangos CIDR de Paymentez separados por coma. Vacío: sin filtro. Una IP no permitida recibe `403` y queda en el log |
 | `DIPLOMADOS_WEBHOOK_URL`, `DIPLOMADOS_WEBHOOK_SECRET`, `DIPLOMADOS_WEBHOOK_PREFIJOS` | Destino Diplomados (prefijos por defecto: `1`) |
-| `POLISOFT_WEBHOOK_URL`, `POLISOFT_WEBHOOK_SECRET`, `POLISOFT_WEBHOOK_PREFIJOS` | Destino PoliSoft (prefijos por defecto: `9,10`) |
+| `POLISOFT_WEBHOOK_URL`, `POLISOFT_WEBHOOK_SECRET`, `POLISOFT_WEBHOOK_PREFIJOS` | Destino PoliSoft (prefijos por defecto: `9`) |
 | `PAGOS_ENTREGA_INTENTOS`, `PAGOS_ENTREGA_TIMEOUT` | Intentos máximos por entrega (10) y segundos por petición (15) |
 
 Un destino sin URL o sin secreto nunca recibe eventos: su entrega queda `Fallida`.

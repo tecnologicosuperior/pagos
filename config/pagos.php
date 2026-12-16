@@ -48,7 +48,7 @@ return [
         'polisoft' => [
             'url' => env('POLISOFT_WEBHOOK_URL'),
             'secreto' => env('POLISOFT_WEBHOOK_SECRET'),
-            'prefijos' => $lista(env('POLISOFT_WEBHOOK_PREFIJOS', '9,10')),
+            'prefijos' => $lista(env('POLISOFT_WEBHOOK_PREFIJOS', '9')),
         ],
     ],
 
